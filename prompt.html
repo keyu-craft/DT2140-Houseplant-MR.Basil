@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Houseplant Lab · Secondary Written Display</title>
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body class="prompt-body standby">
+    <header class="prompt-topbar">
+      <div style="display: flex; align-items: center; gap: 10px">
+        <span style="font-size: 20px">🌿</span>
+        <strong style="font-size: 16px; letter-spacing: 0.02em">Houseplant Lab · Guidance Display</strong>
+      </div>
+      <div style="display: flex; align-items: center; gap: 10px">
+        <span id="conn-badge" class="badge">
+          <span id="conn-dot" class="conn-dot"></span>
+          <span id="conn-text">Live</span>
+        </span>
+        <div id="prompt-meta" class="badge">Standby</div>
+        <button id="btn-dim" class="btn btn-outline" style="padding: 5px 10px; font-size: 12px; color: inherit">
+          🌙 Dim Standby
+        </button>
+      </div>
+    </header>
+
+    <main class="prompt-main">
+      <!-- Shown ONLY in Written Condition -->
+      <div id="prompt-card" class="prompt-card" style="display: none">
+        <div class="prompt-speaker">
+          <span id="speaker-emoji">🌱</span>
+          <span id="speaker-label">Mr. Basil says</span>
+        </div>
+        <div id="prompt-quote" class="prompt-quote"></div>
+        <div id="prompt-subnote" class="prompt-subnote"></div>
+      </div>
+
+      <!-- Shown during Spoken / Transfer / Idle to preserve strict experimental isolation -->
+      <div id="standby-box" class="standby-box">
+        <h2 id="standby-title">Secondary Display Ready</h2>
+        <p id="standby-sub">
+          Connected to Hub. Start a round in <strong>Written Condition</strong> from <code>/admin</code> to display Mr.
+          Basil’s prompts here.
+        </p>
+      </div>
+    </main>
+
+    <script type="module" src="/src/promptMain.js"></script>
+  </body>
+</html>

@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Houseplant Lab · Hub & QR Launcher</title>
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <div class="page-shell">
+      <div style="text-align: center; padding: 14px 0 24px">
+        <div style="font-size: 46px; margin-bottom: 6px">🌿</div>
+        <h1 style="font-size: 30px; letter-spacing: -0.02em">Houseplant Lab · Control &amp; Device Hub</h1>
+        <p style="color: var(--ink-muted); max-width: 650px; margin: 8px auto 0; font-size: 14.5px; line-height: 1.55">
+          DT2140 Group 12 — Clay-style 3D <strong>Mr. Basil</strong> + Secondary Written Display + 6-Cube ArUco Box
+          Integration (2-Day MVP ~2 min &amp; 5-Day Study ~15 min).
+        </p>
+      </div>
+
+      <div class="grid-2" style="margin-bottom: 18px">
+        <a href="/demo" class="card" style="text-decoration: none; color: inherit; border: 2px solid var(--accent)">
+          <div class="badge badge-green" style="margin-bottom: 10px">✨ Instant Single-Screen Preview</div>
+          <h2 style="font-size: 19px; margin-bottom: 6px">🖥️ All-in-One Split Preview (/demo)</h2>
+          <p style="font-size: 13.5px; color: var(--ink-muted); line-height: 1.5">
+            Test Phone 3D Mr. Basil, Secondary Written Display, and Wizard-of-Oz controls together on one screen.
+          </p>
+        </a>
+
+        <a href="/admin" class="card" style="text-decoration: none; color: inherit">
+          <div class="badge" style="margin-bottom: 10px">🎛️ Researcher Control</div>
+          <h2 style="font-size: 19px; margin-bottom: 6px">🧪 Experimenter &amp; WoZ Console (/admin)</h2>
+          <p style="font-size: 13.5px; color: var(--ink-muted); line-height: 1.5">
+            Run 2-Day MVP or 5-Day Set A/B, simulate 6 cubes (2 each), trigger Night Box-Clear, and export CSV logs.
+          </p>
+        </a>
+
+        <a href="/plant" class="card" style="text-decoration: none; color: inherit">
+          <div class="badge badge-blue" style="margin-bottom: 10px">📱 Device 1 · Phone</div>
+          <h2 style="font-size: 19px; margin-bottom: 6px">🌱 3D Mr. Basil Display (/plant)</h2>
+          <p style="font-size: 13.5px; color: var(--ink-muted); line-height: 1.5">
+            Handcrafted clay-style 5-stage basil, Morning/Afternoon/Evening lighting, deficiency visuals, Spoken voice,
+            and shared Sonification.
+          </p>
+        </a>
+
+        <a href="/prompt" class="card" style="text-decoration: none; color: inherit">
+          <div class="badge badge-amber" style="margin-bottom: 10px">📺 Device 2 · Secondary Display</div>
+          <h2 style="font-size: 19px; margin-bottom: 6px">📝 Written Prompt Display (/prompt)</h2>
+          <p style="font-size: 13.5px; color: var(--ink-muted); line-height: 1.5">
+            High-contrast museum card for Written condition; automatically switches to standby during Spoken mode.
+          </p>
+        </a>
+      </div>
+
+      <!-- QR Codes & Network Diagnostics -->
+      <section class="card" style="margin-bottom: 18px">
+        <h3 style="font-size: 16px; margin-bottom: 4px">📱 Scan QR Code on Phone / Tablet (Same Wi-Fi or Hotspot)</h3>
+        <p style="font-size: 13px; color: var(--ink-muted)">
+          Point your phone or iPad camera at these QR codes to open the live synchronized displays directly:
+        </p>
+
+        <div id="qr-grid" class="qr-grid">
+          <div class="qr-card">Generating QR codes…</div>
+        </div>
+
+        <div id="lan-box" class="code-box" style="margin-top: 14px">Detecting local network URLs…</div>
+
+        <div
+          style="
+            margin-top: 14px;
+            padding: 12px 14px;
+            background: #fff8e6;
+            border: 1px solid #f0d799;
+            border-radius: 12px;
+            font-size: 13px;
+            line-height: 1.55;
+            color: #4f3a08;
+          "
+        >
+          <strong>⚠️ Phone cannot open the <code>192.168.x.x</code> IP link? Quick 3-step fix:</strong>
+          <ol style="margin: 6px 0 0 18px">
+            <li>
+              <strong>University / Public Wi-Fi (e.g., eduroam) blocks LAN IPs!</strong> Fastest 100% reliable fix for
+              internal &amp; user tests: turn on your phone’s <strong>Personal Hotspot</strong>, connect your Mac +
+              secondary tablet to that hotspot, then restart <code>npm start</code> so the new hotspot IP appears.
+            </li>
+            <li>
+              Turn off any <strong>VPN</strong> on both Mac and Phone, and make sure the phone is NOT on 4G/5G cellular
+              while Mac is on Wi-Fi.
+            </li>
+            <li>
+              On iPhone/iPad: go to <em>Settings → Safari / Chrome → Local Network</em> and ensure it is turned
+              <strong>ON</strong>.
+            </li>
+          </ol>
+        </div>
+      </section>
+    </div>
+
+    <script type="module">
+      fetch('/api/network')
+        .then((r) => r.json())
+        .then((net) => {
+          const qrGrid = document.getElementById('qr-grid');
+          const box = document.getElementById('lan-box');
+
+          if (net.qrs && net.urls) {
+            qrGrid.innerHTML = `
+              <div class="qr-card">
+                <div class="badge badge-blue">📱 Phone · 3D Plant</div>
+                <img src="${net.qrs.plant}" alt="Plant QR" />
+                <div style="font-size:12px;word-break:break-all"><code>${net.urls.plant}</code></div>
+              </div>
+              <div class="qr-card">
+                <div class="badge badge-amber">📺 Secondary Display</div>
+                <img src="${net.qrs.prompt}" alt="Prompt QR" />
+                <div style="font-size:12px;word-break:break-all"><code>${net.urls.prompt}</code></div>
+              </div>
+              <div class="qr-card">
+                <div class="badge">🎛️ Admin / WoZ</div>
+                <img src="${net.qrs.admin}" alt="Admin QR" />
+                <div style="font-size:12px;word-break:break-all"><code>${net.urls.admin}</code></div>
+              </div>
+            `;
+          }
+
+          if (!net.ips || !net.ips.length) {
+            box.textContent = `Localhost only: http://localhost:${net.port}/demo`;
+            return;
+          }
+          box.textContent =
+            `Detected LAN IP(s): ${net.ips.join(', ')}\n` +
+            net.ips
+              .map(
+                (ip) =>
+                  `\nPhone (3D Plant):     http://${ip}:${net.port}/plant\n` +
+                  `Secondary Display:    http://${ip}:${net.port}/prompt\n` +
+                  `Experimenter Console: http://${ip}:${net.port}/admin`
+              )
+              .join('\n');
+        })
+        .catch(() => {
+          document.getElementById('lan-box').textContent = 'Could not reach /api/network — is `npm start` running?';
+        });
+    </script>
+  </body>
+</html>
