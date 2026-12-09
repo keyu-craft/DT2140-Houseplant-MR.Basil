@@ -612,8 +612,12 @@ const server = http.createServer(async (req, res) => {
 
   if (pathname === '/api/network' && req.method === 'GET') {
     const ips = getLocalIps();
+    const forwardedProto = req.headers['x-forwarded-proto'];
+    const isCloudHttps = forwardedProto === 'https' || Boolean(process.env.RENDER_EXTERNAL_URL);
     const primaryIp = ips[0] || 'localhost';
-    const baseUrl = `http://${primaryIp}:${PORT}`;
+    const baseUrl = isCloudHttps
+      ? process.env.RENDER_EXTERNAL_URL?.replace(/\/+$/, '') || `https://${req.headers.host}`
+      : `http://${primaryIp}:${PORT}`;
     try {
       const [plantQr, promptQr, adminQr] = await Promise.all([
         QRCode.toDataURL(`${baseUrl}/plant`, { margin: 1, width: 180 }),
@@ -623,8 +627,10 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, {
         port: PORT,
         hostname: os.hostname(),
-        ips,
+        isCloudHttps,
+        ips: isCloudHttps ? [] : ips,
         primaryIp,
+        baseUrl,
         urls: {
           plant: `${baseUrl}/plant`,
           prompt: `${baseUrl}/prompt`,
@@ -634,7 +640,7 @@ const server = http.createServer(async (req, res) => {
         qrs: { plant: plantQr, prompt: promptQr, admin: adminQr }
       });
     } catch {
-      return sendJson(res, 200, { port: PORT, hostname: os.hostname(), ips, primaryIp });
+      return sendJson(res, 200, { port: PORT, hostname: os.hostname(), ips, primaryIp, baseUrl });
     }
   }
 

@@ -1,3 +1,5 @@
+import { SyncClient } from './syncClient.js';
+
 const bodyEl = document.body;
 const metaEl = document.getElementById('prompt-meta');
 const cardEl = document.getElementById('prompt-card');
@@ -12,27 +14,18 @@ const connDot = document.getElementById('conn-dot');
 const connText = document.getElementById('conn-text');
 const btnDim = document.getElementById('btn-dim');
 
+const sync = new SyncClient();
 let lastNonce = 0;
 let lastFeedbackNonce = 0;
-let sseConnected = false;
 
 btnDim.addEventListener('click', () => {
   bodyEl.classList.toggle('pure-dark');
   btnDim.textContent = bodyEl.classList.contains('pure-dark') ? '☀️ Show Standby' : '🌙 Dim Standby';
 });
 
-function setConnStatus(ok, label) {
-  connDot.classList.toggle('offline', !ok);
-  connText.textContent = label;
-}
-
 function sendOnsetAck(trialId) {
   if (typeof trialId !== 'number') return;
-  fetch('/api/ack', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ type: 'onset', trialId, clientRole: 'written_display' })
-  }).catch(() => {});
+  sync.post('/api/ack', { type: 'onset', trialId, clientRole: 'written_display' }).catch(() => {});
 }
 
 function showStandby(title, sub) {
@@ -140,7 +133,7 @@ function renderState(state) {
   if (state.status === 'idle') {
     showStandby(
       '📝 Ready for Written Condition',
-      'Waiting for the researcher to press <strong>Start Round</strong> in <code>/admin</code>.'
+      'Waiting for the researcher to press <strong>Start Round</strong> in <code>/admin</code> (or open <code>/demo</code> for split preview).'
     );
     return;
   }
@@ -154,43 +147,17 @@ function renderState(state) {
     return;
   }
 
-  // Hydrate currently active prompt if user opened /prompt mid-round!
   if (state.activePrompt) {
     handlePromptEvent(state.activePrompt);
   }
 }
 
-async function syncStateViaRest() {
-  try {
-    const res = await fetch('/api/state', { cache: 'no-store' });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const data = await res.json();
-    renderState(data);
-    if (!sseConnected) setConnStatus(true, 'Synced');
-  } catch {
-    if (!sseConnected) setConnStatus(false, 'Offline');
-  }
-}
-
-syncStateViaRest();
-
-const es = new EventSource('/events');
-es.onopen = () => {
-  sseConnected = true;
-  setConnStatus(true, 'Live');
-};
-es.onerror = () => {
-  sseConnected = false;
-  setConnStatus(false, 'Reconnecting');
-};
-es.addEventListener('state', (e) => {
-  sseConnected = true;
-  setConnStatus(true, 'Live');
-  renderState(JSON.parse(e.data));
+sync.on('connection', ({ ok, label }) => {
+  connDot.classList.toggle('offline', !ok);
+  connText.textContent = label;
 });
-es.addEventListener('prompt', (e) => handlePromptEvent(JSON.parse(e.data)));
-es.addEventListener('feedback', (e) => handleFeedbackEvent(JSON.parse(e.data)));
+sync.on('state', renderState);
+sync.on('prompt', handlePromptEvent);
+sync.on('feedback', handleFeedbackEvent);
 
-setInterval(() => {
-  if (!sseConnected) syncStateViaRest();
-}, 1500);
+sync.init();

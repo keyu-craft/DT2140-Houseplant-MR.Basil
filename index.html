@@ -8,13 +8,16 @@
   </head>
   <body>
     <div class="page-shell">
-      <div style="text-align: center; padding: 14px 0 24px">
+      <div style="text-align: center; padding: 14px 0 22px">
         <div style="font-size: 46px; margin-bottom: 6px">🌿</div>
         <h1 style="font-size: 30px; letter-spacing: -0.02em">Houseplant Lab · Control &amp; Device Hub</h1>
         <p style="color: var(--ink-muted); max-width: 650px; margin: 8px auto 0; font-size: 14.5px; line-height: 1.55">
           DT2140 Group 12 — Clay-style 3D <strong>Mr. Basil</strong> + Secondary Written Display + 6-Cube ArUco Box
           Integration (2-Day MVP ~2 min &amp; 5-Day Study ~15 min).
         </p>
+        <div style="margin-top: 10px">
+          <span id="hub-mode-badge" class="badge">Detecting sync mode…</span>
+        </div>
       </div>
 
       <div class="grid-2" style="margin-bottom: 18px">
@@ -22,7 +25,8 @@
           <div class="badge badge-green" style="margin-bottom: 10px">✨ Instant Single-Screen Preview</div>
           <h2 style="font-size: 19px; margin-bottom: 6px">🖥️ All-in-One Split Preview (/demo)</h2>
           <p style="font-size: 13.5px; color: var(--ink-muted); line-height: 1.5">
-            Test Phone 3D Mr. Basil, Secondary Written Display, and Wizard-of-Oz controls together on one screen.
+            Test Phone 3D Mr. Basil, Secondary Written Display, and Wizard-of-Oz controls together on one screen (works
+            on both Vercel &amp; Local Hub!).
           </p>
         </a>
 
@@ -54,18 +58,19 @@
 
       <!-- QR Codes & Network Diagnostics -->
       <section class="card" style="margin-bottom: 18px">
-        <h3 style="font-size: 16px; margin-bottom: 4px">📱 Scan QR Code on Phone / Tablet (Same Wi-Fi or Hotspot)</h3>
-        <p style="font-size: 13px; color: var(--ink-muted)">
-          Point your phone or iPad camera at these QR codes to open the live synchronized displays directly:
+        <h3 style="font-size: 16px; margin-bottom: 4px">📱 Scan QR Code on Phone / Tablet</h3>
+        <p id="qr-subtitle" style="font-size: 13px; color: var(--ink-muted)">
+          Point your phone or iPad camera at these QR codes to open the displays directly:
         </p>
 
         <div id="qr-grid" class="qr-grid">
           <div class="qr-card">Generating QR codes…</div>
         </div>
 
-        <div id="lan-box" class="code-box" style="margin-top: 14px">Detecting local network URLs…</div>
+        <div id="lan-box" class="code-box" style="margin-top: 14px">Detecting connection URLs…</div>
 
         <div
+          id="mode-tip-box"
           style="
             margin-top: 14px;
             padding: 12px 14px;
@@ -76,71 +81,94 @@
             line-height: 1.55;
             color: #4f3a08;
           "
-        >
-          <strong>⚠️ Phone cannot open the <code>192.168.x.x</code> IP link? Quick 3-step fix:</strong>
-          <ol style="margin: 6px 0 0 18px">
-            <li>
-              <strong>University / Public Wi-Fi (e.g., eduroam) blocks LAN IPs!</strong> Fastest 100% reliable fix for
-              internal &amp; user tests: turn on your phone’s <strong>Personal Hotspot</strong>, connect your Mac +
-              secondary tablet to that hotspot, then restart <code>npm start</code> so the new hotspot IP appears.
-            </li>
-            <li>
-              Turn off any <strong>VPN</strong> on both Mac and Phone, and make sure the phone is NOT on 4G/5G cellular
-              while Mac is on Wi-Fi.
-            </li>
-            <li>
-              On iPhone/iPad: go to <em>Settings → Safari / Chrome → Local Network</em> and ensure it is turned
-              <strong>ON</strong>.
-            </li>
-          </ol>
-        </div>
+        ></div>
       </section>
     </div>
 
     <script type="module">
+      import QRCode from 'qrcode';
+
+      const qrGrid = document.getElementById('qr-grid');
+      const box = document.getElementById('lan-box');
+      const badge = document.getElementById('hub-mode-badge');
+      const tipBox = document.getElementById('mode-tip-box');
+
+      function renderQrs(urls, qrs) {
+        qrGrid.innerHTML = `
+          <div class="qr-card">
+            <div class="badge badge-blue">📱 Phone · 3D Plant</div>
+            <img src="${qrs.plant}" alt="Plant QR" />
+            <div style="font-size:12px;word-break:break-all"><code>${urls.plant}</code></div>
+          </div>
+          <div class="qr-card">
+            <div class="badge badge-amber">📺 Secondary Display</div>
+            <img src="${qrs.prompt}" alt="Prompt QR" />
+            <div style="font-size:12px;word-break:break-all"><code>${urls.prompt}</code></div>
+          </div>
+          <div class="qr-card">
+            <div class="badge">🎛️ Admin / WoZ</div>
+            <img src="${qrs.admin}" alt="Admin QR" />
+            <div style="font-size:12px;word-break:break-all"><code>${urls.admin}</code></div>
+          </div>
+        `;
+      }
+
       fetch('/api/network')
-        .then((r) => r.json())
-        .then((net) => {
-          const qrGrid = document.getElementById('qr-grid');
-          const box = document.getElementById('lan-box');
-
-          if (net.qrs && net.urls) {
-            qrGrid.innerHTML = `
-              <div class="qr-card">
-                <div class="badge badge-blue">📱 Phone · 3D Plant</div>
-                <img src="${net.qrs.plant}" alt="Plant QR" />
-                <div style="font-size:12px;word-break:break-all"><code>${net.urls.plant}</code></div>
-              </div>
-              <div class="qr-card">
-                <div class="badge badge-amber">📺 Secondary Display</div>
-                <img src="${net.qrs.prompt}" alt="Prompt QR" />
-                <div style="font-size:12px;word-break:break-all"><code>${net.urls.prompt}</code></div>
-              </div>
-              <div class="qr-card">
-                <div class="badge">🎛️ Admin / WoZ</div>
-                <img src="${net.qrs.admin}" alt="Admin QR" />
-                <div style="font-size:12px;word-break:break-all"><code>${net.urls.admin}</code></div>
-              </div>
-            `;
-          }
-
-          if (!net.ips || !net.ips.length) {
-            box.textContent = `Localhost only: http://localhost:${net.port}/demo`;
-            return;
-          }
-          box.textContent =
-            `Detected LAN IP(s): ${net.ips.join(', ')}\n` +
-            net.ips
-              .map(
-                (ip) =>
-                  `\nPhone (3D Plant):     http://${ip}:${net.port}/plant\n` +
-                  `Secondary Display:    http://${ip}:${net.port}/prompt\n` +
-                  `Experimenter Console: http://${ip}:${net.port}/admin`
-              )
-              .join('\n');
+        .then((r) => {
+          if (!r.ok) throw new Error('static');
+          return r.json();
         })
-        .catch(() => {
-          document.getElementById('lan-box').textContent = 'Could not reach /api/network — is `npm start` running?';
+        .then((net) => {
+          badge.className = 'badge badge-green';
+          badge.textContent = '🟢 Live Multi-Device Hub Connected (Phone ↔ Tablet ↔ ArUco Camera)';
+          if (net.qrs && net.urls) renderQrs(net.urls, net.qrs);
+          box.textContent = net.ips?.length
+            ? `Detected LAN IP(s): ${net.ips.join(', ')}\n` +
+              net.ips
+                .map(
+                  (ip) =>
+                    `\nPhone (3D Plant):     http://${ip}:${net.port}/plant\n` +
+                    `Secondary Display:    http://${ip}:${net.port}/prompt\n` +
+                    `Experimenter Console: http://${ip}:${net.port}/admin`
+                )
+                .join('\n')
+            : `Hub URL: ${window.location.origin}`;
+
+          tipBox.innerHTML = `
+            <strong>⚠️ Phone cannot open the <code>192.168.x.x</code> IP link?</strong>
+            <ol style="margin:6px 0 0 18px">
+              <li><strong>Campus Wi-Fi (eduroam) blocks LAN IPs.</strong> Connect Mac + Phone + Tablet to a <strong>Phone Personal Hotspot</strong> and restart <code>npm start</code> (or deploy <code>server.mjs</code> to Render.com using <code>render.yaml</code> for HTTPS cloud sync!).</li>
+              <li>Turn off VPN on both devices and ensure iOS <em>Settings → Safari/Chrome → Local Network</em> is ON.</li>
+            </ol>`;
+        })
+        .catch(async () => {
+          // Static hosting mode (e.g. Vercel): generate QR codes directly in browser!
+          badge.className = 'badge badge-amber';
+          badge.textContent = '☁️ Static Web Preview Mode (Vercel) — /demo & Standalone Mobile Preview Active';
+          const origin = window.location.origin;
+          const urls = {
+            plant: `${origin}/plant`,
+            prompt: `${origin}/prompt`,
+            admin: `${origin}/admin`
+          };
+          const [plantQr, promptQr, adminQr] = await Promise.all([
+            QRCode.toDataURL(urls.plant, { margin: 1, width: 180 }),
+            QRCode.toDataURL(urls.prompt, { margin: 1, width: 180 }),
+            QRCode.toDataURL(urls.admin, { margin: 1, width: 180 })
+          ]);
+          renderQrs(urls, { plant: plantQr, prompt: promptQr, admin: adminQr });
+          box.textContent =
+            `Vercel Static URLs:\n` +
+            `Split Preview:     ${origin}/demo\n` +
+            `Phone (3D Plant):  ${urls.plant}\n` +
+            `Secondary Display: ${urls.prompt}\n` +
+            `Admin Console:     ${urls.admin}`;
+          tipBox.innerHTML = `
+            <strong>ℹ️ About Vercel Static Mode vs. Multi-Device Sync:</strong>
+            <ul style="margin:6px 0 0 18px">
+              <li>On <strong>Vercel</strong>, all pages work right away! Open <strong><code>/demo</code></strong> on one computer (or tap <strong>🎮 Demo</strong> on your phone in <code>/plant</code>) to test all 5 stages, lighting, prompts &amp; CSV export.</li>
+              <li>Because Vercel is static hosting (it does not run the persistent <code>server.mjs</code> SSE backend), <strong>cross-device sync</strong> (Phone ↔ iPad ↔ Shri's Python Camera) requires either running <code>npm start</code> locally OR deploying this exact repo to <strong>Render.com</strong> (free tier, <code>render.yaml</code> included) for an HTTPS cloud hub!</li>
+            </ul>`;
         });
     </script>
   </body>

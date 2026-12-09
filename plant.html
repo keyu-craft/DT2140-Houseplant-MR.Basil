@@ -9,6 +9,39 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <title>Mr. Basil · 3D Plant Display</title>
     <link rel="stylesheet" href="/src/styles.css" />
+    <style>
+      .demo-drawer {
+        pointer-events: auto;
+        background: rgba(255, 255, 255, 0.92);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border-radius: 18px;
+        padding: 10px 12px;
+        max-width: 340px;
+        width: 100%;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+        display: none;
+        flex-direction: column;
+        gap: 7px;
+      }
+      .demo-drawer.open {
+        display: flex;
+      }
+      .demo-row {
+        display: flex;
+        gap: 5px;
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+      .demo-chip {
+        padding: 5px 9px;
+        font-size: 11px;
+        border-radius: 999px;
+        background: #eeebe2;
+        color: #1a241f;
+        font-weight: 700;
+      }
+    </style>
   </head>
   <body class="plant-body">
     <div class="plant-stage">
@@ -30,6 +63,9 @@
             <span id="conn-dot" class="conn-dot"></span>
             <span id="conn-text">Live</span>
           </span>
+          <button id="btn-demo-drawer" class="icon-pill" style="display: none" title="Standalone preview controls">
+            🎮 Demo
+          </button>
           <button id="btn-ar" class="icon-pill" title="Toggle rear camera AR passthrough">
             📷 AR
           </button>
@@ -48,7 +84,29 @@
       </div>
 
       <div class="plant-hud-bottom">
-        <!-- Lightweight non-blocking Sound Unlock Pill (3D Mr. Basil stays 100% visible!) -->
+        <!-- Collapsible Standalone Phone Preview Drawer (shown ONLY in Vercel static mode when tapped) -->
+        <div id="demo-drawer" class="demo-drawer">
+          <div class="demo-row">
+            <button class="demo-chip" data-stage="0">D1</button>
+            <button class="demo-chip" data-stage="1">D2</button>
+            <button class="demo-chip" data-stage="2">D3</button>
+            <button class="demo-chip" data-stage="3">D4</button>
+            <button class="demo-chip" data-stage="4">D5</button>
+            <button class="demo-chip" data-time="morning">🌅</button>
+            <button class="demo-chip" data-time="afternoon">☀️</button>
+            <button class="demo-chip" data-time="evening">🌇</button>
+          </div>
+          <div class="demo-row">
+            <button class="demo-chip" data-need="thirsty">💧Thirsty</button>
+            <button class="demo-chip" data-need="low_light">🌑Dim</button>
+            <button class="demo-chip" data-need="low_nutrient">🍂Yellow</button>
+            <button class="demo-chip btn-water" data-cube="water">+Water</button>
+            <button class="demo-chip btn-sun" data-cube="sunlight">+Sun</button>
+            <button class="demo-chip btn-fert" data-cube="fertilizer">+Fert</button>
+          </div>
+        </div>
+
+        <!-- Lightweight non-blocking Sound Unlock Pill -->
         <button id="btn-unlock" class="sound-unlock-pill">
           <span>🔊</span>
           <span>Tap to Enable Voice &amp; Sound</span>

@@ -1,3 +1,5 @@
+import { SyncClient } from './syncClient.js';
+
 const pidInput = document.getElementById('inp-pid');
 const condSelect = document.getElementById('sel-cond');
 const scenarioSelect = document.getElementById('sel-scenario');
@@ -19,48 +21,49 @@ const btnCubeSun = document.getElementById('btn-cube-sun');
 const btnCubeFert = document.getElementById('btn-cube-fert');
 const boxContents = document.getElementById('box-contents');
 
-async function postJson(url, body = {}) {
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body)
+const sync = new SyncClient();
+
+// Intercept CSV download links so they work seamlessly on Vercel static mode too!
+document.querySelectorAll('a[href="/api/logs.csv"]').forEach((link) => {
+  link.addEventListener('click', (e) => {
+    if (sync.mode === 'static') {
+      e.preventDefault();
+      sync.downloadCsv();
+    }
   });
-  return res.json();
-}
+});
 
 btnStart.addEventListener('click', () => {
-  postJson('/api/session/start', {
+  sync.post('/api/session/start', {
     participantId: pidInput.value || 'P01',
     condition: condSelect.value,
     scenarioId: scenarioSelect.value
   });
 });
 
-btnNext.addEventListener('click', () => postJson('/api/control/next'));
-btnReplay.addEventListener('click', () => postJson('/api/control/replay'));
-btnReset.addEventListener('click', () => postJson('/api/control/reset'));
-btnClearBox.addEventListener('click', () => postJson('/api/box/cleared', { source: 'wizard_of_oz' }));
+btnNext.addEventListener('click', () => sync.post('/api/control/next'));
+btnReplay.addEventListener('click', () => sync.post('/api/control/replay'));
+btnReset.addEventListener('click', () => sync.post('/api/control/reset'));
+btnClearBox.addEventListener('click', () => sync.post('/api/box/cleared', { source: 'wizard_of_oz' }));
 
 btnClearLogs.addEventListener('click', () => {
-  if (confirm('Clear all in-memory session logs?')) {
-    postJson('/api/logs/clear');
+  if (confirm('Clear all session logs?')) {
+    sync.post('/api/logs/clear');
   }
 });
 
-// Wizard-of-Oz Cube Buttons
 document.querySelectorAll('[data-cube]').forEach((btn) => {
   btn.addEventListener('click', () => {
-    postJson('/api/cube', {
+    sync.post('/api/cube', {
       resource: btn.dataset.cube,
       source: 'wizard_of_oz'
     });
   });
 });
 
-// Instant Visual Preview Buttons
 document.querySelectorAll('[data-stage]').forEach((btn) => {
   btn.addEventListener('click', () => {
-    postJson('/api/control/preview', {
+    sync.post('/api/control/preview', {
       growthStage: Number(btn.dataset.stage),
       isOvernight: false
     });
@@ -69,7 +72,7 @@ document.querySelectorAll('[data-stage]').forEach((btn) => {
 
 document.querySelectorAll('[data-time]').forEach((btn) => {
   btn.addEventListener('click', () => {
-    postJson('/api/control/preview', {
+    sync.post('/api/control/preview', {
       timeOfDay: btn.dataset.time,
       isOvernight: false
     });
@@ -78,7 +81,7 @@ document.querySelectorAll('[data-time]').forEach((btn) => {
 
 document.querySelectorAll('[data-overnight]').forEach((btn) => {
   btn.addEventListener('click', () => {
-    postJson('/api/control/preview', {
+    sync.post('/api/control/preview', {
       timeOfDay: 'evening',
       isOvernight: true
     });
@@ -87,33 +90,18 @@ document.querySelectorAll('[data-overnight]').forEach((btn) => {
 
 document.querySelectorAll('[data-need]').forEach((btn) => {
   btn.addEventListener('click', () => {
-    postJson('/api/control/preview', {
+    sync.post('/api/control/preview', {
       visualNeed: btn.dataset.need,
       isOvernight: false
     });
   });
 });
 
-// Render hardware API snippet
-fetch('/api/network')
-  .then((r) => r.json())
-  .then(({ port, primaryIp }) => {
-    const host = primaryIp || window.location.hostname || 'localhost';
-    apiSnippet.textContent =
-      `# 1. When a NEW ArUco cube (ID 0-1=water, 2-3=sunlight, 4-5=fertilizer) is placed on the box:\n` +
-      `curl -X POST http://${host}:${port}/api/cube -H "Content-Type: application/json" \\\n` +
-      `  -d '{"resource": "water", "markerId": 0, "source": "sensor"}\'\n\n` +
-      `# 2. At Night, when ALL cubes are removed off the transparent box (triggers Overnight Growth):\n` +
-      `curl -X POST http://${host}:${port}/api/box/cleared -H "Content-Type: application/json" \\\n` +
-      `  -d '{"source": "sensor"}'`;
-  })
-  .catch(() => {});
-
 function renderState(s) {
   if (!s) return;
-  liveStatus.textContent = `${s.status.toUpperCase()} · ${s.condition}`;
+  const modeTag = sync.mode === 'static' ? 'WEB DEMO' : 'LIVE HUB';
+  liveStatus.textContent = `${modeTag} · ${s.status.toUpperCase()} · ${s.condition}`;
 
-  // Update 6-cube daily inventory (2 each)
   if (s.boxInventory) {
     const r = s.boxInventory.remaining;
     remWater.textContent = `${r.water} / 2 left today`;
@@ -131,7 +119,6 @@ function renderState(s) {
       : 'On transparent box: (empty — all 6 cubes available in hand)';
   }
 
-  // Pulse Night Clear button when awaiting cube removal!
   btnClearBox.classList.toggle('pulse', s.status === 'awaiting_clear');
   btnClearBox.textContent =
     s.status === 'awaiting_clear'
@@ -160,7 +147,6 @@ function renderState(s) {
     `;
   }
 
-  // Render logs table
   const logs = s.logs || [];
   if (logs.length === 0) {
     logTbody.innerHTML = `<tr><td colspan="12" style="color:var(--ink-muted);text-align:center;padding:18px">No logged trials yet. Start a round and place a cube!</td></tr>`;
@@ -196,11 +182,33 @@ function renderState(s) {
 
   logTbody.querySelectorAll('[data-flag]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      postJson('/api/log/flag-sensor-error', { logIndex: Number(btn.dataset.flag) });
+      sync.post('/api/log/flag-sensor-error', { logIndex: Number(btn.dataset.flag) });
     });
   });
 }
 
-fetch('/api/state').then((r) => r.json()).then(renderState).catch(() => {});
-const es = new EventSource('/events');
-es.addEventListener('state', (e) => renderState(JSON.parse(e.data)));
+sync.on('state', renderState);
+
+sync.init().then((mode) => {
+  if (mode === 'hub') {
+    fetch(`${sync.hubBase}/api/network`)
+      .then((r) => r.json())
+      .then(({ port, primaryIp }) => {
+        const origin = sync.hubBase || (primaryIp ? `http://${primaryIp}:${port}` : window.location.origin);
+        apiSnippet.textContent =
+          `# 1. When a NEW ArUco cube (ID 0-1=water, 2-3=sunlight, 4-5=fertilizer) is placed on the box:\n` +
+          `curl -X POST ${origin}/api/cube -H "Content-Type: application/json" \\\n` +
+          `  -d '{"resource": "water", "markerId": 0, "source": "sensor"}'\n\n` +
+          `# 2. At Night, when ALL cubes are removed off the transparent box (triggers Overnight Growth):\n` +
+          `curl -X POST ${origin}/api/box/cleared -H "Content-Type: application/json" \\\n` +
+          `  -d '{"source": "sensor"}'`;
+      })
+      .catch(() => {});
+  } else {
+    apiSnippet.textContent =
+      `# Running in Vercel Static Web Demo mode (syncs same-browser tabs & /demo via BroadcastChannel).\n` +
+      `# For real Phone <-> Secondary Display <-> OpenCV Camera multi-device sync:\n` +
+      `#   Option A: Run locally with \`npm start\` on the same Wi-Fi / Phone Hotspot\n` +
+      `#   Option B: Deploy this repo as a Node Web Service on Render.com (render.yaml included!)`;
+  }
+});

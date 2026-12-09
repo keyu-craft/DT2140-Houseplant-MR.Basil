@@ -1,5 +1,6 @@
 import { BasilScene } from './basilScene.js';
 import { AudioEngine } from './audioEngine.js';
+import { SyncClient } from './syncClient.js';
 import { GROWTH_STAGES } from '../shared/scenarios.mjs';
 
 const canvasWrap = document.getElementById('canvas-wrap');
@@ -16,6 +17,8 @@ const wrongVignette = document.getElementById('wrong-vignette');
 const btnUnlock = document.getElementById('btn-unlock');
 const btnAr = document.getElementById('btn-ar');
 const btnReplay = document.getElementById('btn-replay');
+const btnDemoDrawer = document.getElementById('btn-demo-drawer');
+const demoDrawer = document.getElementById('demo-drawer');
 const connDot = document.getElementById('conn-dot');
 const connText = document.getElementById('conn-text');
 const trayWater = document.getElementById('tray-water');
@@ -24,11 +27,11 @@ const trayFert = document.getElementById('tray-fert');
 
 const scene = new BasilScene(canvasWrap);
 const audio = new AudioEngine();
+const sync = new SyncClient();
 
 let arStream = null;
 let lastPromptNonce = 0;
 let lastFeedbackNonce = 0;
-let sseConnected = false;
 
 audio.onSpeakingChange = (flag) => {
   scene.setSpeaking(flag);
@@ -51,7 +54,34 @@ btnUnlock.addEventListener('click', async () => {
   btnUnlock.classList.add('hidden');
 });
 
-// Toggle Pseudo-AR Rear Camera Backdrop
+btnDemoDrawer.addEventListener('click', () => {
+  demoDrawer.classList.toggle('open');
+  btnDemoDrawer.classList.toggle('active', demoDrawer.classList.contains('open'));
+});
+
+// Wire standalone mobile preview controls (active in Vercel static mode)
+demoDrawer.querySelectorAll('[data-stage]').forEach((b) =>
+  b.addEventListener('click', () =>
+    sync.post('/api/control/preview', { growthStage: Number(b.dataset.stage), isOvernight: false })
+  )
+);
+demoDrawer.querySelectorAll('[data-time]').forEach((b) =>
+  b.addEventListener('click', () =>
+    sync.post('/api/control/preview', { timeOfDay: b.dataset.time, isOvernight: false })
+  )
+);
+demoDrawer.querySelectorAll('[data-need]').forEach((b) =>
+  b.addEventListener('click', () =>
+    sync.post('/api/control/preview', { visualNeed: b.dataset.need, isOvernight: false })
+  )
+);
+demoDrawer.querySelectorAll('[data-cube]').forEach((b) =>
+  b.addEventListener('click', () =>
+    sync.post('/api/cube', { resource: b.dataset.cube, source: 'mobile_demo' })
+  )
+);
+
+// Toggle Pseudo-AR Rear Camera Backdrop (works natively on HTTPS Vercel / Render!)
 btnAr.addEventListener('click', async () => {
   if (!scene.arMode) {
     try {
@@ -65,7 +95,7 @@ btnAr.addEventListener('click', async () => {
       btnAr.classList.add('active');
       btnAr.textContent = '🪟 3D';
     } catch {
-      alert('Camera AR requires HTTPS or localhost permission. Continuing in 3D Stage mode.');
+      alert('Camera AR requires HTTPS permission. Continuing in 3D Stage mode.');
     }
   } else {
     if (arStream) {
@@ -81,7 +111,7 @@ btnAr.addEventListener('click', async () => {
 });
 
 btnReplay.addEventListener('click', () => {
-  fetch('/api/control/replay', { method: 'POST' }).catch(() => {});
+  sync.post('/api/control/replay').catch(() => {});
 });
 
 const TIME_LABELS = {
@@ -89,11 +119,6 @@ const TIME_LABELS = {
   afternoon: { icon: '☀️', label: 'Afternoon' },
   evening: { icon: '🌇', label: 'Evening' }
 };
-
-function setConnStatus(ok, label) {
-  connDot.classList.toggle('offline', !ok);
-  connText.textContent = label;
-}
 
 function renderState(state) {
   if (!state || !state.plant) return;
@@ -111,7 +136,6 @@ function renderState(state) {
   const stageInfo = GROWTH_STAGES[p.growthStage] || GROWTH_STAGES[0];
   stageNameEl.textContent = `Stage ${p.growthStage + 1} · ${stageInfo.name}`;
 
-  // Growth progress dots
   const totalDots = Math.min(5, Math.max(p.totalDays, p.growthStage + 1));
   stageDotsEl.innerHTML = '';
   for (let i = 0; i < totalDots; i++) {
@@ -122,14 +146,12 @@ function renderState(state) {
     stageDotsEl.appendChild(dot);
   }
 
-  // Remaining physical cubes for today (2 each, reset after night clear)
   if (state.boxInventory && state.boxInventory.remaining) {
     trayWater.textContent = `💧${state.boxInventory.remaining.water}`;
     traySun.textContent = `☀️${state.boxInventory.remaining.sunlight}`;
     trayFert.textContent = `🌱${state.boxInventory.remaining.fertilizer}`;
   }
 
-  // Only show replay button in Spoken mode
   btnReplay.style.display = state.condition === 'spoken' ? 'inline-flex' : 'none';
   nightBanner.classList.toggle('visible', state.status === 'awaiting_clear');
   overnightBanner.classList.toggle('visible', Boolean(p.isOvernight));
@@ -141,18 +163,25 @@ function renderState(state) {
 
 function sendAck(type, trialId) {
   if (typeof trialId !== 'number') return;
-  fetch('/api/ack', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ type, trialId, clientRole: 'plant_phone' })
-  }).catch(() => {});
+  sync.post('/api/ack', { type, trialId, clientRole: 'plant_phone' }).catch(() => {});
 }
 
-function handlePromptEvent(prompt) {
+sync.on('connection', ({ ok, mode, label }) => {
+  connDot.classList.toggle('offline', !ok);
+  connText.textContent = label;
+  // Offer convenient standalone preview controls when opened directly on Vercel static hosting
+  const inIframe = window.self !== window.top;
+  if (mode === 'static' && !inIframe) {
+    btnDemoDrawer.style.display = 'inline-flex';
+  }
+});
+
+sync.on('state', renderState);
+
+sync.on('prompt', (prompt) => {
   if (!prompt || prompt.nonce === lastPromptNonce) return;
   lastPromptNonce = prompt.nonce;
 
-  // STRICT MODALITY ISOLATION: Only speak in Spoken condition!
   if (prompt.condition === 'spoken' && prompt.text) {
     audio.speakPrompt({
       promptId: prompt.promptId,
@@ -171,15 +200,14 @@ function handlePromptEvent(prompt) {
   } else {
     audio.stopSpeech();
   }
-}
+});
 
-function handleFeedbackEvent(fb) {
+sync.on('feedback', (fb) => {
   if (!fb || fb.nonce === lastFeedbackNonce) return;
   lastFeedbackNonce = fb.nonce;
 
   scene.triggerFeedbackEffect(fb.resource, fb.isCorrect);
 
-  // SHARED SONIFICATION: Identical across BOTH Spoken & Written conditions!
   if (fb.sonification) {
     audio.playSonification(fb.sonification);
   }
@@ -190,62 +218,15 @@ function handleFeedbackEvent(fb) {
   if (!fb.isCorrect) {
     wrongVignette.classList.add('flash');
     setTimeout(() => wrongVignette.classList.remove('flash'), 650);
-
     if (fb.condition === 'spoken' && fb.wrongPromptText) {
-      setTimeout(() => {
-        audio.speakPrompt({ text: fb.wrongPromptText });
-      }, 360);
+      setTimeout(() => audio.speakPrompt({ text: fb.wrongPromptText }), 360);
     }
   }
-}
-
-// 1) Immediate REST state hydration so mobile browsers ALWAYS render live state right away
-async function syncStateViaRest() {
-  try {
-    const res = await fetch('/api/state', { cache: 'no-store' });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const data = await res.json();
-    renderState(data);
-    if (!sseConnected) {
-      setConnStatus(true, 'Synced');
-      if (data.activePrompt) handlePromptEvent(data.activePrompt);
-      if (data.lastFeedback) handleFeedbackEvent(data.lastFeedback);
-    }
-  } catch {
-    if (!sseConnected) setConnStatus(false, 'Offline');
-  }
-}
-
-syncStateViaRest();
-
-// 2) Primary real-time SSE stream + automatic fallback polling if Wi-Fi drops SSE
-const es = new EventSource('/events');
-
-es.onopen = () => {
-  sseConnected = true;
-  setConnStatus(true, 'Live');
-};
-
-es.onerror = () => {
-  sseConnected = false;
-  setConnStatus(false, 'Reconnecting');
-};
-
-es.addEventListener('state', (e) => {
-  sseConnected = true;
-  setConnStatus(true, 'Live');
-  renderState(JSON.parse(e.data));
 });
 
-es.addEventListener('prompt', (e) => handlePromptEvent(JSON.parse(e.data)));
-es.addEventListener('feedback', (e) => handleFeedbackEvent(JSON.parse(e.data)));
-
-es.addEventListener('overnight', (e) => {
-  const info = JSON.parse(e.data);
+sync.on('overnight', (info) => {
   overnightSub.textContent = `Day ${info.fromDay} cubes cleared! Growing overnight into Day ${info.toDay}…`;
   audio.playSonification('overnight_chime');
 });
 
-setInterval(() => {
-  if (!sseConnected) syncStateViaRest();
-}, 1500);
+sync.init();
