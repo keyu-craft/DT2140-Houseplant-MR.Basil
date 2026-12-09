@@ -1,9 +1,5 @@
 {
-  "cleanUrls": true,
-  "rewrites": [
-    { "source": "/plant", "destination": "/plant.html" },
-    { "source": "/prompt", "destination": "/prompt.html" },
-    { "source": "/admin", "destination": "/admin.html" },
-    { "source": "/demo", "destination": "/demo.html" }
-  ]
+  "framework": "vite",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist"
 }

@@ -816,16 +816,17 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  // Static file serving from dist/ with clean route aliases
+  // Static file serving from dist/ with clean directory-index route aliases
+  const normalizedPath = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
   const routeMap = {
     '/': 'index.html',
-    '/plant': 'plant.html',
-    '/prompt': 'prompt.html',
-    '/admin': 'admin.html',
-    '/demo': 'demo.html'
+    '/plant': 'plant/index.html',
+    '/prompt': 'prompt/index.html',
+    '/admin': 'admin/index.html',
+    '/demo': 'demo/index.html'
   };
 
-  let filePath = path.join(DIST_DIR, routeMap[pathname] || pathname.replace(/^\/+/, ''));
+  let filePath = path.join(DIST_DIR, routeMap[normalizedPath] || normalizedPath.replace(/^\/+/, ''));
   if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
     const publicPath = path.join(__dirname, 'public', pathname.replace(/^\/+/, ''));
     if (fs.existsSync(publicPath) && !fs.statSync(publicPath).isDirectory()) {
