@@ -1,13 +1,7 @@
 """
 Generates a printable PNG sheet with ALL 6 bottom-face ArUco markers (DICT_4X4_50)
-— 2 Water (ID 0, 1), 2 Sunlight (ID 2, 3), 2 Fertilizer (ID 4, 5) —
+— 2 Water (ID 0, 1), 2 Light (ID 2, 3), 2 Nutrients (ID 4, 5) —
 with generous white quiet-zone borders and cut guides.
-
-Install:
-    pip install opencv-contrib-python
-
-Run:
-    python generate_markers.py
 """
 
 import cv2
@@ -16,10 +10,10 @@ import numpy as np
 MARKERS = [
     (0, "ID 0: WATER #1 (Blue)"),
     (1, "ID 1: WATER #2 (Blue)"),
-    (2, "ID 2: SUNLIGHT #1 (Yellow)"),
-    (3, "ID 3: SUNLIGHT #2 (Yellow)"),
-    (4, "ID 4: FERTILIZER #1 (Brown)"),
-    (5, "ID 5: FERTILIZER #2 (Brown)"),
+    (2, "ID 2: LIGHT #1 (Yellow)"),
+    (3, "ID 3: LIGHT #2 (Yellow)"),
+    (4, "ID 4: NUTRIENTS #1 (Brown)"),
+    (5, "ID 5: NUTRIENTS #2 (Brown)"),
 ]
 
 
@@ -37,7 +31,7 @@ def main():
 
     cv2.putText(
         sheet,
-        "Houseplant Lab — 6 Printable Bottom-Face ArUco Markers (DICT_4X4_50) | Keep White Borders!",
+        "Houseplant Lab — 6 Printable Bottom-Face ArUco Markers (Water / Light / Nutrients)",
         (44, 62),
         cv2.FONT_HERSHEY_SIMPLEX,
         0.92,

@@ -21,8 +21,8 @@
         <div>
           <h1 style="font-size: 24px">🎛️ Houseplant Lab · Experimenter Console</h1>
           <p style="font-size: 13px; color: var(--ink-muted); margin-top: 2px">
-            Control 2-Day MVP or 5-Day Study rounds, simulate 6 physical cubes (2 each), trigger Night Box-Clear, and
-            export RT CSV logs.
+            Multi-cube daily recipe control (Water / Light / Nutrients), Night Box-Clear, wrong-placement &amp; RT
+            telemetry, and CSV export.
           </p>
         </div>
         <div style="display: flex; gap: 8px; flex-wrap: wrap">
@@ -46,33 +46,31 @@
               <select id="sel-cond">
                 <option value="spoken">🎙️ Spoken (Phone Audio Only)</option>
                 <option value="written">📝 Written (Secondary Display Only)</option>
-                <option value="transfer_no_prompt">🧪 Transfer Check (No Prompts)</option>
               </select>
             </div>
           </div>
 
           <div class="field">
-            <label for="sel-scenario">Scenario / Growth Cycle</label>
+            <label for="sel-scenario">Scenario / Script</label>
             <select id="sel-scenario">
-              <option value="mvp_2day">2-Day MVP (~2 min · 6 Trials + 1 Night Clear)</option>
-              <option value="study_5day_setA">5-Day Full Study — Set A (12 Trials · ~6 min/round · 15 min study)</option>
-              <option value="study_5day_setB">5-Day Full Study — Set B (12 Trials · ~6 min/round · 15 min study)</option>
-              <option value="transfer_check">Independent Transfer Check (No Prompts · 3 Trials)</option>
+              <option value="study_5day_main">5-Day Main Study (Tab 2 Script · 13 Cubes)</option>
+              <option value="study_5day_setB">5-Day Study — Optional Parallel Set B (Isomorphic · 13 Cubes)</option>
+              <option value="mvp_2day">2-Day Quick MVP (Day 1 + Day 2 · 5 Cubes)</option>
             </select>
           </div>
 
           <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px">
             <button id="btn-start" class="btn btn-primary">▶ Start Round</button>
-            <button id="btn-next" class="btn">⏭️ Next Trial</button>
+            <button id="btn-next" class="btn">⏭️ Next Day</button>
             <button id="btn-replay" class="btn">🔊 Replay Prompt</button>
             <button id="btn-reset" class="btn btn-outline">↺ Reset</button>
           </div>
         </section>
 
-        <!-- Live State, 6-Cube Inventory & Night Box-Clear -->
+        <!-- Live State, Daily Recipe & 6-Cube WoZ -->
         <section class="card">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px">
-            <h2 style="font-size: 16px">2. Live Trial, 6-Cube Box &amp; WoZ</h2>
+            <h2 style="font-size: 16px">2. Live Day Recipe &amp; 6-Cube Simulator (WoZ)</h2>
             <span id="live-status" class="badge badge-green">Idle</span>
           </div>
 
@@ -87,7 +85,7 @@
               margin-bottom: 10px;
             "
           >
-            Click <strong>Start Round</strong> to launch the first trial.
+            Click <strong>Start Round</strong> to launch Day 1.
           </div>
 
           <div style="font-size: 12px; font-weight: 700; color: var(--ink-muted); text-transform: uppercase">
@@ -97,17 +95,17 @@
             <button id="btn-cube-water" class="cube-btn btn-water" data-cube="water">
               <span class="emoji">💧</span>
               <span>Blue · Water</span>
-              <small id="rem-water">2 / 2 left today</small>
+              <small id="rem-water">2 / 2 left</small>
             </button>
-            <button id="btn-cube-sun" class="cube-btn btn-sun" data-cube="sunlight">
+            <button id="btn-cube-light" class="cube-btn btn-sun" data-cube="light">
               <span class="emoji">☀️</span>
-              <span>Yellow · Sun</span>
-              <small id="rem-sun">2 / 2 left today</small>
+              <span>Yellow · Light</span>
+              <small id="rem-light">2 / 2 left</small>
             </button>
-            <button id="btn-cube-fert" class="cube-btn btn-fert" data-cube="fertilizer">
+            <button id="btn-cube-nutrients" class="cube-btn btn-fert" data-cube="nutrients">
               <span class="emoji">🌱</span>
-              <span>Brown · Fert</span>
-              <small id="rem-fert">2 / 2 left today</small>
+              <span>Brown · Nutrients</span>
+              <small id="rem-nutrients">2 / 2 left</small>
             </button>
           </div>
 
@@ -122,17 +120,17 @@
         </section>
       </div>
 
-      <!-- Direct 3D Visual & Time-of-Day Inspector -->
+      <!-- Direct 3D Stage & Day/Night Preview -->
       <section class="card" style="margin-bottom: 18px">
-        <h2 style="font-size: 16px; margin-bottom: 10px">3. Instant Visual &amp; Scenario Time Preview (Demo Sandbox)</h2>
-        <div class="grid-3">
+        <h2 style="font-size: 16px; margin-bottom: 10px">3. Instant 3D Growth Stage &amp; Day/Night Preview</h2>
+        <div class="grid-2">
           <div>
             <div style="font-size: 12px; font-weight: 700; color: var(--ink-muted); margin-bottom: 6px">
-              GROWTH STAGE (5-DAY CYCLE)
+              GROWTH STAGE (5-DAY HEALTHY PROGRESSION)
             </div>
             <div style="display: flex; flex-wrap: wrap; gap: 6px">
-              <button class="btn" data-stage="0">Day 1 Seedling</button>
-              <button class="btn" data-stage="1">Day 2 Sprouting</button>
+              <button class="btn" data-stage="0">Day 1 Seed</button>
+              <button class="btn" data-stage="1">Day 2 Sprout</button>
               <button class="btn" data-stage="2">Day 3 Leafy</button>
               <button class="btn" data-stage="3">Day 4 Bushy</button>
               <button class="btn" data-stage="4">Day 5 Mature</button>
@@ -141,25 +139,12 @@
 
           <div>
             <div style="font-size: 12px; font-weight: 700; color: var(--ink-muted); margin-bottom: 6px">
-              SCENARIO TIME OF DAY
+              BACKGROUND (DAYTIME / NIGHTTIME)
             </div>
             <div style="display: flex; flex-wrap: wrap; gap: 6px">
               <button class="btn" data-time="morning">🌅 Morning</button>
               <button class="btn" data-time="afternoon">☀️ Afternoon</button>
-              <button class="btn" data-time="evening">🌇 Evening</button>
-              <button class="btn" data-overnight="true">🌙 Overnight</button>
-            </div>
-          </div>
-
-          <div>
-            <div style="font-size: 12px; font-weight: 700; color: var(--ink-muted); margin-bottom: 6px">
-              VISUAL PLANT CONDITION
-            </div>
-            <div style="display: flex; flex-wrap: wrap; gap: 6px">
-              <button class="btn" data-need="healthy">🌿 Healthy</button>
-              <button class="btn" data-need="thirsty">💧 Thirsty (Droop)</button>
-              <button class="btn" data-need="low_light">🌑 Low Light (Lean)</button>
-              <button class="btn" data-need="low_nutrient">🍂 Low Nutrient (Yellow)</button>
+              <button class="btn" data-overnight="true">🌙 Starry Night</button>
             </div>
           </div>
         </div>
@@ -169,9 +154,10 @@
       <section class="card" style="margin-bottom: 18px">
         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px">
           <div>
-            <h2 style="font-size: 16px">4. Authoritative Response-Time &amp; Accuracy Log (for Alessio)</h2>
+            <h2 style="font-size: 16px">4. Authoritative Telemetry Log (RT, Wrong Placements, Replays)</h2>
             <p style="font-size: 12px; color: var(--ink-muted)">
-              Click <strong>Flag Sensor</strong> on any row to separate camera/ArUco hardware misses from player errors.
+              Automatically logs <strong>RT First</strong>, <strong>RT Complete</strong>, <strong>Wrong Count</strong>,
+              <strong>Replays</strong>, and supports <strong>Flag Sensor</strong> to isolate camera misses.
             </p>
           </div>
           <div style="display: flex; gap: 8px">
@@ -185,23 +171,24 @@
             <thead>
               <tr>
                 <th>#</th>
+                <th>Type</th>
                 <th>PID</th>
                 <th>Cond</th>
-                <th>Scenario</th>
-                <th>Day/Time</th>
-                <th>Expected</th>
+                <th>Day</th>
+                <th>Recipe</th>
                 <th>Placed</th>
                 <th>1st OK?</th>
-                <th>RT Total</th>
-                <th>RT Post-Audio</th>
-                <th>Source</th>
+                <th>Wrong #</th>
+                <th>Replays</th>
+                <th>RT First</th>
+                <th>RT Complete</th>
                 <th>Sensor Flag</th>
               </tr>
             </thead>
             <tbody id="log-tbody">
               <tr>
-                <td colspan="12" style="color: var(--ink-muted); text-align: center; padding: 18px">
-                  No logged trials yet. Start a round and place a cube!
+                <td colspan="13" style="color: var(--ink-muted); text-align: center; padding: 18px">
+                  No logged events yet. Start a round and place a cube!
                 </td>
               </tr>
             </tbody>
@@ -212,7 +199,7 @@
       <!-- Shri Hardware Integration Endpoint -->
       <section class="card">
         <h2 style="font-size: 15px; margin-bottom: 8px">
-          🔌 Hardware Integration Endpoints (for Shri's 6-Cube ArUco Camera Script)
+          🔌 Hardware Integration Endpoints (Water / Light / Nutrients · IDs 0–5)
         </h2>
         <div id="api-snippet" class="code-box"></div>
       </section>

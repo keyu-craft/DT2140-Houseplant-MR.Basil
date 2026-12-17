@@ -1,16 +1,13 @@
 """
 DT2140 Houseplant Lab — 6-Cube Multi-Marker Under-Box ArUco Detector
 --------------------------------------------------------------------
-Supports 2 physical cubes per resource (6 total) staying on top of the transparent box
-throughout a day, plus automatic Night Box-Clear detection when all cubes are removed!
-
-Marker ID mapping (DICT_4X4_50):
-    ID 0 -> water      (Blue Cube #1)
-    ID 1 -> water      (Blue Cube #2)
-    ID 2 -> sunlight   (Yellow Cube #1)
-    ID 3 -> sunlight   (Yellow Cube #2)
-    ID 4 -> fertilizer (Brown Cube #1)
-    ID 5 -> fertilizer (Brown Cube #2)
+Unified Resource Naming (6 Physical Cubes — 2 of each):
+    ID 0 -> water     (Blue Cube #1)
+    ID 1 -> water     (Blue Cube #2)
+    ID 2 -> light     (Yellow Cube #1)
+    ID 3 -> light     (Yellow Cube #2)
+    ID 4 -> nutrients (Brown Cube #1)
+    ID 5 -> nutrients (Brown Cube #2)
 
 Install:
     pip install opencv-contrib-python requests
@@ -27,24 +24,18 @@ import requests
 MARKER_TO_RESOURCE = {
     0: "water",
     1: "water",
-    2: "sunlight",
-    3: "sunlight",
-    4: "fertilizer",
-    5: "fertilizer",
-}
-
-RESOURCE_COLORS_BGR = {
-    "water": (235, 130, 45),
-    "sunlight": (40, 200, 245),
-    "fertilizer": (62, 91, 141),
+    2: "light",
+    3: "light",
+    4: "nutrients",
+    5: "nutrients",
 }
 
 
 def main():
     parser = argparse.ArgumentParser(description="Houseplant Lab 6-Cube Under-Box ArUco Detector")
-    parser.add_argument("--hub", default="http://localhost:3000", help="Hub base URL (e.g. http://192.168.3.22:3000)")
-    parser.add_argument("--cam", type=int, default=1, help="Camera index (0 = laptop built-in, 1 = phone/USB webcam)")
-    parser.add_argument("--stable-frames", type=int, default=5, help="Consecutive frames needed before triggering a new cube")
+    parser.add_argument("--hub", default="http://localhost:3000", help="Hub base URL")
+    parser.add_argument("--cam", type=int, default=1, help="Camera index (0 = laptop, 1 = phone/USB)")
+    parser.add_argument("--stable-frames", type=int, default=5, help="Consecutive frames needed before triggering")
     parser.add_argument("--clear-sec", type=float, default=0.8, help="Empty-box duration before sending /api/box/cleared")
     parser.add_argument("--flip", action="store_true", help="Horizontally flip camera image if mirrored")
     args = parser.parse_args()
@@ -58,11 +49,10 @@ def main():
         raise RuntimeError(f"Could not open camera index {args.cam}")
 
     print(f"[ArUco] Camera {args.cam} opened. Hub: {args.hub}")
-    print("[ArUco] 6-Cube Mapping: 0-1=Water, 2-3=Sunlight, 4-5=Fertilizer | Press 'q' to quit.")
+    print("[ArUco] 6-Cube Mapping: 0-1=Water, 2-3=Light, 4-5=Nutrients | Press 'q' to quit.")
 
-    # Multi-cube state tracking
-    frame_streaks = {}       # marker_id -> consecutive visible frames
-    active_on_box = set()    # marker_ids already sent & currently resting on box
+    frame_streaks = {}
+    active_on_box = set()
     had_cubes_on_box = False
     empty_since = None
     last_status_msg = "Box empty — waiting for first cube..."
@@ -89,14 +79,12 @@ def main():
                 if m in MARKER_TO_RESOURCE:
                     visible_ids.add(m)
 
-        # Update per-marker stability counters
         for m in list(frame_streaks.keys()):
             if m not in visible_ids:
                 frame_streaks[m] = 0
 
         for m in visible_ids:
             frame_streaks[m] = frame_streaks.get(m, 0) + 1
-            # Trigger ONCE when a NEW cube appears stably on the box (earlier cubes may stay on the box!)
             if frame_streaks[m] >= args.stable_frames and m not in active_on_box:
                 resource = MARKER_TO_RESOURCE[m]
                 active_on_box.add(m)
@@ -114,7 +102,6 @@ def main():
                     last_status_msg = f"POST /api/cube FAILED: {exc}"
                     print(f"[ArUco] {last_status_msg}")
 
-        # Nighttime Box-Clear Detection: when ALL cubes are lifted off the transparent box!
         if len(visible_ids) == 0:
             if had_cubes_on_box:
                 if empty_since is None:
@@ -137,7 +124,6 @@ def main():
         else:
             empty_since = None
 
-        # Calibration HUD
         vis_str = (
             ", ".join(f"ID{m}:{MARKER_TO_RESOURCE[m]}" for m in sorted(visible_ids))
             if visible_ids

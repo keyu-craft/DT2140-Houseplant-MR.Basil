@@ -5,7 +5,7 @@ Interactive tabletop museum game teaching visitors how to care for a virtual bas
 ---
 
 ## ✨ Key Features
-- **Clay-Style 3D Mr. Basil (`/plant`)**: Handcrafted matte polymer-clay aesthetic in Three.js with **5 botanical growth stages** (Day 1 Seedling → Day 5 Mature Flowering Basil), unmistakable deficiency cues (thirsty drooping + dry soil, low-light dim leaning, low-nutrient yellow leaves), dynamic **Morning / Afternoon / Evening / Overnight** windowsill lighting, shared non-speech **Sonification**, and optional **Pseudo-AR** rear-camera backdrop.
+- **Clay-Style 3D Mr. Basil (`/plant`)**: Handcrafted matte polymer-clay aesthetic in Three.js with **5 botanical growth stages** (Day 1 Seedling → Day 5 Mature Flowering Basil), unmistakable deficiency cues (thirsty drooping + dry soil, low-light dim leaning, low-nutrient yellow leaves), dynamic **Morning / Afternoon / Evening / Overnight** windowsill lighting, and shared non-speech **Sonification** *(deliberately uses a dedicated 3D windowsill stage instead of camera AR to maximize UX clarity and experimental control — see `docs/01_Architecture_and_Tradeoffs_ADR.md`)*.
 - **Strict Dual-Condition Isolation (`/plant` & `/prompt`)**:
   - **Spoken Condition**: Mr. Basil speaks first-person prompts from the phone; secondary display stays in standby.
   - **Written Condition**: High-contrast museum card appears on the secondary display; phone speech stays muted while 3D visuals and sonification remain 100% identical.
@@ -17,6 +17,13 @@ Interactive tabletop museum game teaching visitors how to care for a virtual bas
   - **5-Day Full Study — Set A & Set B (`study_5day_setA` / `study_5day_setB`, ~15 min full within-subjects study)**: 12 balanced trials each (5×Water, 4×Sunlight, 3×Fertilizer, 2–3 actions/day + 4 Night Clears), matched word count (14–16 words).
   - **Independent Transfer Check (`transfer_check`)**: 3 silent visual-only diagnosis trials for learning evaluation.
 - **Authoritative Timing & CSV Export (`/admin`)**: Unified server clock records `promptOnsetTs`, `promptEndTs`, `cubePlacedTs`, `rtTotalMs`, `rtPostAudioMs`, `firstAttemptCorrect`, and supports one-click `sensorError` flagging + Wizard-of-Oz fallback.
+
+---
+
+## 📚 Product & Engineering Documentation (`docs/`)
+- [01_Architecture_and_Tradeoffs_ADR.md](./docs/01_Architecture_and_Tradeoffs_ADR.md) — System architecture, state machine, and key UX/engineering trade-offs (including **ADR-1: Why we dropped AR in favor of a dedicated 3D clay windowsill stage**)
+- [02_Data_Model_and_API_Contract.md](./docs/02_Data_Model_and_API_Contract.md) — Supabase/Lovable Realtime schemas (`session_state`, `trial_logs`), 6-cube ArUco mapping (`ID 0–5`), and REST/SSE event contracts
+- [03_Tracking_Plan_QA_and_FMEA.md](./docs/03_Tracking_Plan_QA_and_FMEA.md) — Accuracy/RT/NASA-TLX metric definitions, pre-test QA checklist, and live-study failure fallback runbook
 
 ---
 

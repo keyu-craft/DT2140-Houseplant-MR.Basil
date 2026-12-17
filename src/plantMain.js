@@ -4,7 +4,6 @@ import { SyncClient } from './syncClient.js';
 import { GROWTH_STAGES } from '../shared/scenarios.mjs';
 
 const canvasWrap = document.getElementById('canvas-wrap');
-const arVideo = document.getElementById('ar-video');
 const timeIconEl = document.getElementById('time-icon');
 const timeDayEl = document.getElementById('time-day');
 const stageNameEl = document.getElementById('stage-name');
@@ -15,21 +14,16 @@ const overnightBanner = document.getElementById('overnight-banner');
 const overnightSub = document.getElementById('overnight-sub');
 const wrongVignette = document.getElementById('wrong-vignette');
 const btnUnlock = document.getElementById('btn-unlock');
-const btnAr = document.getElementById('btn-ar');
 const btnReplay = document.getElementById('btn-replay');
 const btnDemoDrawer = document.getElementById('btn-demo-drawer');
 const demoDrawer = document.getElementById('demo-drawer');
 const connDot = document.getElementById('conn-dot');
 const connText = document.getElementById('conn-text');
-const trayWater = document.getElementById('tray-water');
-const traySun = document.getElementById('tray-sun');
-const trayFert = document.getElementById('tray-fert');
 
 const scene = new BasilScene(canvasWrap);
 const audio = new AudioEngine();
 const sync = new SyncClient();
 
-let arStream = null;
 let lastPromptNonce = 0;
 let lastFeedbackNonce = 0;
 
@@ -44,7 +38,7 @@ async function requestWakeLock() {
       await navigator.wakeLock.request('screen');
     }
   } catch {
-    // Ignore on unsupported browsers
+    // ignore
   }
 }
 
@@ -59,7 +53,6 @@ btnDemoDrawer.addEventListener('click', () => {
   btnDemoDrawer.classList.toggle('active', demoDrawer.classList.contains('open'));
 });
 
-// Wire standalone mobile preview controls (active in Vercel static mode)
 demoDrawer.querySelectorAll('[data-stage]').forEach((b) =>
   b.addEventListener('click', () =>
     sync.post('/api/control/preview', { growthStage: Number(b.dataset.stage), isOvernight: false })
@@ -70,9 +63,9 @@ demoDrawer.querySelectorAll('[data-time]').forEach((b) =>
     sync.post('/api/control/preview', { timeOfDay: b.dataset.time, isOvernight: false })
   )
 );
-demoDrawer.querySelectorAll('[data-need]').forEach((b) =>
+demoDrawer.querySelectorAll('[data-overnight]').forEach((b) =>
   b.addEventListener('click', () =>
-    sync.post('/api/control/preview', { visualNeed: b.dataset.need, isOvernight: false })
+    sync.post('/api/control/preview', { timeOfDay: 'evening', isOvernight: true })
   )
 );
 demoDrawer.querySelectorAll('[data-cube]').forEach((b) =>
@@ -81,60 +74,22 @@ demoDrawer.querySelectorAll('[data-cube]').forEach((b) =>
   )
 );
 
-// Toggle Pseudo-AR Rear Camera Backdrop (works natively on HTTPS Vercel / Render!)
-btnAr.addEventListener('click', async () => {
-  if (!scene.arMode) {
-    try {
-      arStream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: 'environment' } },
-        audio: false
-      });
-      arVideo.srcObject = arStream;
-      arVideo.classList.add('active');
-      scene.setArMode(true);
-      btnAr.classList.add('active');
-      btnAr.textContent = '🪟 3D';
-    } catch {
-      alert('Camera AR requires HTTPS permission. Continuing in 3D Stage mode.');
-    }
-  } else {
-    if (arStream) {
-      arStream.getTracks().forEach((t) => t.stop());
-      arStream = null;
-    }
-    arVideo.srcObject = null;
-    arVideo.classList.remove('active');
-    scene.setArMode(false);
-    btnAr.classList.remove('active');
-    btnAr.textContent = '📷 AR';
-  }
-});
-
 btnReplay.addEventListener('click', () => {
   sync.post('/api/control/replay').catch(() => {});
 });
 
-const TIME_LABELS = {
-  morning: { icon: '🌅', label: 'Morning' },
-  afternoon: { icon: '☀️', label: 'Afternoon' },
-  evening: { icon: '🌇', label: 'Evening' }
-};
-
 function renderState(state) {
   if (!state || !state.plant) return;
-  scene.setState(state.plant);
+  // Always keep plant visuals healthy (no deficiency spoilers during study!)
+  scene.setState({ ...state.plant, visualNeed: 'healthy' });
 
   const p = state.plant;
-  const tMeta =
-    p.isOvernight || state.status === 'awaiting_clear'
-      ? { icon: '🌙', label: state.status === 'awaiting_clear' ? 'Night · Clear Box' : 'Night' }
-      : TIME_LABELS[p.timeOfDay] || TIME_LABELS.morning;
-
-  timeIconEl.textContent = tMeta.icon;
-  timeDayEl.textContent = `Day ${p.day} / ${p.totalDays} · ${tMeta.label}`;
+  const isNight = Boolean(p.isOvernight || state.status === 'awaiting_clear');
+  timeIconEl.textContent = isNight ? '🌙' : '☀️';
+  timeDayEl.textContent = `Day ${p.day} / ${p.totalDays} · ${isNight ? 'Nighttime' : 'Daytime'}`;
 
   const stageInfo = GROWTH_STAGES[p.growthStage] || GROWTH_STAGES[0];
-  stageNameEl.textContent = `Stage ${p.growthStage + 1} · ${stageInfo.name}`;
+  stageNameEl.textContent = stageInfo.name;
 
   const totalDots = Math.min(5, Math.max(p.totalDays, p.growthStage + 1));
   stageDotsEl.innerHTML = '';
@@ -146,15 +101,11 @@ function renderState(state) {
     stageDotsEl.appendChild(dot);
   }
 
-  if (state.boxInventory && state.boxInventory.remaining) {
-    trayWater.textContent = `💧${state.boxInventory.remaining.water}`;
-    traySun.textContent = `☀️${state.boxInventory.remaining.sunlight}`;
-    trayFert.textContent = `🌱${state.boxInventory.remaining.fertilizer}`;
-  }
-
+  // Show Replay button ONLY in Spoken condition
   btnReplay.style.display = state.condition === 'spoken' ? 'inline-flex' : 'none';
+  // Show Nighttime clear reminder banner (in Spoken mode, keep it purely minimal icon or voice; in Written mode, text also appears on secondary display)
   nightBanner.classList.toggle('visible', state.status === 'awaiting_clear');
-  overnightBanner.classList.toggle('visible', Boolean(p.isOvernight));
+  overnightBanner.classList.toggle('visible', state.status === 'overnight');
 
   if (state.condition !== 'spoken') {
     audio.stopSpeech();
@@ -169,7 +120,6 @@ function sendAck(type, trialId) {
 sync.on('connection', ({ ok, mode, label }) => {
   connDot.classList.toggle('offline', !ok);
   connText.textContent = label;
-  // Offer convenient standalone preview controls when opened directly on Vercel static hosting
   const inIframe = window.self !== window.top;
   if (mode === 'static' && !inIframe) {
     btnDemoDrawer.style.display = 'inline-flex';
@@ -211,8 +161,8 @@ sync.on('feedback', (fb) => {
   if (fb.sonification) {
     audio.playSonification(fb.sonification);
   }
-  if (fb.leveledUp) {
-    setTimeout(() => audio.playSonification('level_up'), 650);
+  if (fb.dayCompleted) {
+    setTimeout(() => audio.playSonification('level_up'), 550);
   }
 
   if (!fb.isCorrect) {
@@ -225,7 +175,7 @@ sync.on('feedback', (fb) => {
 });
 
 sync.on('overnight', (info) => {
-  overnightSub.textContent = `Day ${info.fromDay} cubes cleared! Growing overnight into Day ${info.toDay}…`;
+  overnightSub.textContent = `Day ${info.fromDay} cubes cleared! Sprouting into Day ${info.toDay}…`;
   audio.playSonification('overnight_chime');
 });
 
