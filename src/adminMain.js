@@ -20,15 +20,48 @@ const btnCubeWater = document.getElementById('btn-cube-water');
 const btnCubeLight = document.getElementById('btn-cube-light');
 const btnCubeNutrients = document.getElementById('btn-cube-nutrients');
 const boxContents = document.getElementById('box-contents');
+const chkAutoCsv = document.getElementById('chk-auto-csv');
+const autoCsvBanner = document.getElementById('auto-csv-banner');
 
 const sync = new SyncClient({ isController: true });
+const AUTO_CSV_KEY = 'houseplant_auto_csv_sessions_v1';
+const autoDownloadedSessions = new Set(
+  (() => {
+    try {
+      return JSON.parse(sessionStorage.getItem(AUTO_CSV_KEY) || '[]');
+    } catch {
+      return [];
+    }
+  })()
+);
+let lastAutoCsvInfo = null;
+
+function buildRoundFilename(s) {
+  const safePid = String(s.participantId || 'P01').replace(/[^a-zA-Z0-9_-]/g, '') || 'P01';
+  const cond = String(s.condition || 'spoken').replace(/[^a-zA-Z0-9_-]/g, '');
+  const now = new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  const stamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}_${pad(now.getHours())}-${pad(now.getMinutes())}`;
+  return `${safePid}_${cond}_${stamp}.csv`;
+}
+
+function triggerRoundCsvDownload(s, isAuto = false) {
+  const filename = buildRoundFilename(s);
+  const res = sync.downloadCsv({
+    sessionId: s.sessionId,
+    filename,
+    logsOverride: s.logs
+  });
+  lastAutoCsvInfo = { sessionId: s.sessionId, filename: res.filename, count: res.count };
+  if (autoCsvBanner) {
+    autoCsvBanner.textContent = `${isAuto ? '📥 Auto-downloaded' : '⬇️ Downloaded'}: ${res.filename} (${res.count} rows)`;
+  }
+}
 
 document.querySelectorAll('a[href="/api/logs.csv"]').forEach((link) => {
   link.addEventListener('click', (e) => {
-    if (sync.mode !== 'hub') {
-      e.preventDefault();
-      sync.downloadCsv();
-    }
+    e.preventDefault();
+    sync.downloadCsv();
   });
 });
 
@@ -125,7 +158,37 @@ function renderState(s) {
   } else if (s.status === 'overnight') {
     liveInfo.innerHTML = `✨ <strong>Overnight Growth…</strong> Advancing to Day ${s.plant.day + 1} with fresh 6-cube inventory.`;
   } else if (s.status === 'completed') {
-    liveInfo.innerHTML = `🎉 <strong>5-Day Journey Complete!</strong> Session <code>${s.sessionId}</code> finished. Export CSV or switch condition for Round 2.`;
+    const inIframe = window.self !== window.top;
+    const shouldAuto =
+      !inIframe &&
+      (!chkAutoCsv || chkAutoCsv.checked) &&
+      s.sessionId &&
+      !autoDownloadedSessions.has(s.sessionId) &&
+      (s.logs || []).some((row) => row.sessionId === s.sessionId);
+
+    if (shouldAuto) {
+      autoDownloadedSessions.add(s.sessionId);
+      try {
+        sessionStorage.setItem(AUTO_CSV_KEY, JSON.stringify([...autoDownloadedSessions].slice(-50)));
+      } catch {
+        // ignore
+      }
+      triggerRoundCsvDownload(s, true);
+    }
+
+    const savedNote =
+      lastAutoCsvInfo && lastAutoCsvInfo.sessionId === s.sessionId
+        ? `<div style="margin-top:6px;color:#1f6e3d;font-weight:700">📥 Auto-saved: <code>${lastAutoCsvInfo.filename}</code> (${lastAutoCsvInfo.count} rows)</div>`
+        : '';
+
+    liveInfo.innerHTML = `
+      <div>🎉 <strong>Journey Complete!</strong> Session <code>${s.sessionId}</code> finished.</div>
+      ${savedNote}
+      <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
+        <button id="btn-redownload-round" class="btn btn-primary" style="padding:5px 10px;font-size:12px">⬇️ Download This Round CSV</button>
+      </div>
+    `;
+    document.getElementById('btn-redownload-round')?.addEventListener('click', () => triggerRoundCsvDownload(s, false));
   } else if (s.activePrompt && s.recipe) {
     const t = s.dayTiming;
     const { required, collected } = s.recipe;

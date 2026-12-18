@@ -13,6 +13,7 @@ export default defineConfig({
         plant: resolve(__dirname, 'plant/index.html'),
         prompt: resolve(__dirname, 'prompt/index.html'),
         admin: resolve(__dirname, 'admin/index.html'),
+        camera: resolve(__dirname, 'camera/index.html'),
         demo: resolve(__dirname, 'demo/index.html')
       }
     }

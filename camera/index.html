@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Houseplant Lab · Box Camera (ArUco Scanner)</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html,
+      body {
+        width: 100%;
+        height: 100dvh;
+        overflow: hidden;
+        background: #0b0f0d;
+        color: #eef5f0;
+        font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif;
+        -webkit-user-select: none;
+        user-select: none;
+      }
+      .cam-shell {
+        position: relative;
+        width: 100%;
+        height: 100dvh;
+        display: flex;
+        flex-direction: column;
+      }
+      .viewport {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+        background: #050706;
+        overflow: hidden;
+      }
+      #cam-video {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      #cam-video.mirrored,
+      #cam-overlay.mirrored {
+        transform: scaleX(-1);
+      }
+      #cam-overlay {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        pointer-events: none;
+      }
+      .top-hud {
+        position: absolute;
+        top: max(10px, env(safe-area-inset-top));
+        left: 12px;
+        right: 12px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        z-index: 5;
+        pointer-events: none;
+      }
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 11px;
+        border-radius: 999px;
+        background: rgba(12, 18, 15, 0.78);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        backdrop-filter: blur(8px);
+        font-size: 12px;
+        font-weight: 600;
+        color: #eef5f0;
+        pointer-events: auto;
+      }
+      .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #4ade80;
+        box-shadow: 0 0 8px #4ade80;
+      }
+      .dot.offline {
+        background: #f59e0b;
+        box-shadow: none;
+      }
+      .start-cover {
+        position: absolute;
+        inset: 0;
+        z-index: 8;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: 24px;
+        background: radial-gradient(circle at 50% 40%, #15241b 0%, #090d0b 75%);
+        gap: 14px;
+      }
+      .start-cover.hidden {
+        display: none;
+      }
+      .start-cover h1 {
+        font-size: 22px;
+        letter-spacing: -0.02em;
+      }
+      .start-cover p {
+        font-size: 13.5px;
+        color: #a9bdb0;
+        max-width: 340px;
+        line-height: 1.5;
+      }
+      .btn-big {
+        padding: 14px 26px;
+        border-radius: 16px;
+        border: none;
+        background: #2f855a;
+        color: #fff;
+        font-size: 16px;
+        font-weight: 700;
+        cursor: pointer;
+        box-shadow: 0 8px 24px rgba(47, 133, 90, 0.35);
+      }
+      .btn-big:active {
+        transform: scale(0.98);
+      }
+      .panel {
+        background: #111814;
+        border-top: 1px solid rgba(255, 255, 255, 0.1);
+        padding: 10px 12px max(12px, env(safe-area-inset-bottom));
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        z-index: 6;
+      }
+      .status-line {
+        font-size: 12.5px;
+        color: #b7d7c2;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .chip-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        min-height: 24px;
+        align-items: center;
+      }
+      .chip {
+        padding: 3px 9px;
+        border-radius: 999px;
+        font-size: 11.5px;
+        font-weight: 700;
+        background: rgba(255, 255, 255, 0.08);
+        color: #d7e3db;
+      }
+      .chip.water {
+        background: rgba(56, 189, 248, 0.22);
+        color: #7dd3fc;
+        border: 1px solid rgba(56, 189, 248, 0.45);
+      }
+      .chip.light {
+        background: rgba(250, 204, 21, 0.22);
+        color: #fde047;
+        border: 1px solid rgba(250, 204, 21, 0.45);
+      }
+      .chip.nutrients {
+        background: rgba(217, 119, 6, 0.26);
+        color: #fdba74;
+        border: 1px solid rgba(217, 119, 6, 0.5);
+      }
+      .controls {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      .ctrl-btn {
+        flex: 1;
+        min-width: 92px;
+        padding: 9px 10px;
+        border-radius: 11px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: rgba(255, 255, 255, 0.07);
+        color: #eef5f0;
+        font-size: 12.5px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .ctrl-btn.primary {
+        background: #2f855a;
+        border-color: #38a169;
+      }
+      .ctrl-btn.danger {
+        background: rgba(220, 38, 38, 0.28);
+        border-color: rgba(248, 113, 113, 0.45);
+        color: #fecaca;
+      }
+      .tuning-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        font-size: 11.5px;
+        color: #93a89b;
+      }
+      .tuning-row label {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+      }
+      .tuning-row input {
+        width: 48px;
+        padding: 3px 6px;
+        border-radius: 6px;
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        background: #0a0f0c;
+        color: #eef5f0;
+        font-size: 12px;
+        text-align: center;
+      }
+      /* Pure black anti-glare shield while phone is inside the transparent acrylic box */
+      .dark-shield {
+        position: fixed;
+        inset: 0;
+        z-index: 30;
+        background: #000000;
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        color: rgba(140, 170, 150, 0.45);
+        font-size: 13px;
+        text-align: center;
+        padding: 20px;
+      }
+      .dark-shield.active {
+        display: flex;
+      }
+      .dark-pulse {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: rgba(74, 222, 128, 0.45);
+        animation: pulse 2s infinite;
+      }
+      @keyframes pulse {
+        0%,
+        100% {
+          opacity: 0.25;
+        }
+        50% {
+          opacity: 0.85;
+        }
+      }
+      .err-box {
+        color: #fca5a5;
+        font-size: 12.5px;
+        max-width: 340px;
+        line-height: 1.45;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="cam-shell">
+      <div class="viewport">
+        <video id="cam-video" playsinline autoplay muted></video>
+        <canvas id="cam-overlay"></canvas>
+
+        <div class="top-hud">
+          <div class="pill">
+            <span id="conn-dot" class="dot offline"></span>
+            <span id="conn-text">Connecting…</span>
+          </div>
+          <div class="pill" id="fps-pill">Standby</div>
+        </div>
+
+        <div id="start-cover" class="start-cover">
+          <div style="font-size: 46px">📷</div>
+          <h1>Box ArUco Camera</h1>
+          <p>
+            Zero-install 6-cube scanner for the transparent box.<br />
+            Detects <strong>ID 0–1 Water · ID 2–3 Light · ID 4–5 Nutrients</strong> and syncs directly to
+            <code>/admin</code> &amp; <code>/plant</code>.
+          </p>
+          <button id="btn-start-cam" class="btn-big">▶ Start Box Camera</button>
+          <div id="err-box" class="err-box"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div id="status-line" class="status-line">Waiting to start camera…</div>
+        <div id="chip-row" class="chip-row">
+          <span class="chip">Box empty</span>
+        </div>
+
+        <div class="controls">
+          <button id="btn-flip-cam" class="ctrl-btn">🔄 Rear Cam</button>
+          <button id="btn-dark-mode" class="ctrl-btn primary">🕶️ Dark Box Mode</button>
+          <button id="btn-stop-cam" class="ctrl-btn danger">⏹ Stop</button>
+        </div>
+
+        <div class="tuning-row">
+          <label>
+            Stable frames:
+            <input id="inp-stable" type="number" min="1" max="15" value="3" />
+          </label>
+          <label>
+            Clear box (s):
+            <input id="inp-clear" type="number" min="0.5" max="10" step="0.5" value="3.0" />
+          </label>
+          <span id="cam-res">--</span>
+        </div>
+      </div>
+    </div>
+
+    <div id="dark-shield" class="dark-shield">
+      <div class="dark-pulse"></div>
+      <div id="dark-status">Scanning inside box…</div>
+      <div style="font-size: 11px; opacity: 0.6">Tap anywhere to show camera preview</div>
+    </div>
+
+    <!-- Classic scripts so js-aruco2 registers window.CV and window.AR cleanly -->
+    <script src="/vendor/aruco/cv.js"></script>
+    <script src="/vendor/aruco/aruco.js"></script>
+    <script type="module" src="/src/cameraMain.js"></script>
+  </body>
+</html>

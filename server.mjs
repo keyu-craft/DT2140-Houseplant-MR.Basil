@@ -459,6 +459,7 @@ const server = http.createServer(async (req, res) => {
     '/plant': 'plant/index.html',
     '/prompt': 'prompt/index.html',
     '/admin': 'admin/index.html',
+    '/camera': 'camera/index.html',
     '/demo': 'demo/index.html'
   };
 

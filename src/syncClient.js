@@ -401,20 +401,37 @@ export class SyncClient {
     return { ok: true, relayed: true };
   }
 
-  downloadCsv() {
-    if (this.mode === 'hub') {
+  downloadCsv({ sessionId = null, filename = null, logsOverride = null } = {}) {
+    const sourceLogs = Array.isArray(logsOverride)
+      ? logsOverride
+      : Array.isArray(this.currentState?.logs) && this.currentState.logs.length > 0
+        ? this.currentState.logs
+        : loadStaticState().logs || [];
+
+    const filtered = sessionId ? sourceLogs.filter((row) => row.sessionId === sessionId) : sourceLogs;
+    const rows = filtered.length > 0 ? filtered : sourceLogs;
+
+    if (rows.length === 0 && this.mode === 'hub' && !sessionId) {
       window.location.href = `${this.hubBase}/api/logs.csv`;
-      return;
+      return { filename: 'houseplant_lab_logs.csv', count: 0 };
     }
-    const st = loadStaticState();
-    const csv = logsToCsv(st.logs || []);
+
+    const csv = '\uFEFF' + logsToCsv(rows);
+    const now = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    const stamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}_${pad(now.getHours())}-${pad(now.getMinutes())}`;
+    const finalName = filename || `houseplant_lab_all_logs_${stamp}.csv`;
+
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `houseplant_lab_logs_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = finalName;
+    document.body.appendChild(a);
     a.click();
-    URL.revokeObjectURL(url);
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    return { filename: finalName, count: rows.length };
   }
 
   handleLocalEngineAction(endpoint, body) {

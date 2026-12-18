@@ -54,6 +54,15 @@
             High-contrast museum card for Written condition; automatically switches to standby during Spoken mode.
           </p>
         </a>
+
+        <a href="/camera" class="card" style="text-decoration: none; color: inherit; border: 2px solid #2b6cb0">
+          <div class="badge badge-blue" style="margin-bottom: 10px">📷 Device 3 · Inside Transparent Box</div>
+          <h2 style="font-size: 19px; margin-bottom: 6px">📷 Box ArUco Camera (/camera)</h2>
+          <p style="font-size: 13.5px; color: var(--ink-muted); line-height: 1.5">
+            Zero-install phone scanner (no Python / DroidCam needed!). Detects all 6 cubes (ID 0–5), includes Dark Box
+            anti-glare shield, and syncs live.
+          </p>
+        </a>
       </div>
 
       <!-- QR Codes & Network Diagnostics -->
@@ -94,12 +103,22 @@
       const tipBox = document.getElementById('mode-tip-box');
 
       function renderQrs(urls, qrs) {
+        const cameraCard =
+          urls.camera && qrs.camera
+            ? `
+          <div class="qr-card">
+            <div class="badge badge-green">📷 Box Camera (ArUco)</div>
+            <img src="${qrs.camera}" alt="Camera QR" />
+            <div style="font-size:12px;word-break:break-all"><code>${urls.camera}</code></div>
+          </div>`
+            : '';
         qrGrid.innerHTML = `
           <div class="qr-card">
             <div class="badge badge-blue">📱 Phone · 3D Plant</div>
             <img src="${qrs.plant}" alt="Plant QR" />
             <div style="font-size:12px;word-break:break-all"><code>${urls.plant}</code></div>
           </div>
+          ${cameraCard}
           <div class="qr-card">
             <div class="badge badge-amber">📺 Secondary Display</div>
             <img src="${qrs.prompt}" alt="Prompt QR" />
@@ -148,27 +167,30 @@
           const origin = window.location.origin;
           const urls = {
             plant: `${origin}/plant`,
+            camera: `${origin}/camera`,
             prompt: `${origin}/prompt`,
             admin: `${origin}/admin`
           };
-          const [plantQr, promptQr, adminQr] = await Promise.all([
+          const [plantQr, cameraQr, promptQr, adminQr] = await Promise.all([
             QRCode.toDataURL(urls.plant, { margin: 1, width: 180 }),
+            QRCode.toDataURL(urls.camera, { margin: 1, width: 180 }),
             QRCode.toDataURL(urls.prompt, { margin: 1, width: 180 }),
             QRCode.toDataURL(urls.admin, { margin: 1, width: 180 })
           ]);
-          renderQrs(urls, { plant: plantQr, prompt: promptQr, admin: adminQr });
+          renderQrs(urls, { plant: plantQr, camera: cameraQr, prompt: promptQr, admin: adminQr });
           box.textContent =
             `Cloud Sync Room: dt2140g12 (default)\n` +
             `1. Open Admin on laptop:      ${urls.admin}\n` +
             `2. Scan Phone QR (3D Plant):  ${urls.plant}\n` +
-            `3. Scan Tablet QR (Written):  ${urls.prompt}\n` +
-            `Split Preview (1 screen):     ${origin}/demo`;
+            `3. Scan Box Camera Phone QR:  ${urls.camera}\n` +
+            `4. Scan Tablet QR (Written):  ${urls.prompt}`;
           tipBox.innerHTML = `
-            <strong>✅ How to run across Phone + Tablet + Laptop on campus Wi-Fi (eduroam):</strong>
+            <strong>✅ Zero-Install Standardized Setup (works on any laptop + iPhone/Android on eduroam or 5G):</strong>
             <ol style="margin:6px 0 0 18px">
-              <li>Keep <strong><code>/admin</code></strong> open on your laptop (it acts as the live study controller &amp; CSV logger).</li>
-              <li>Scan the <strong>Phone QR (<code>/plant</code>)</strong> on your phone and tap <strong>🔊 Tap to Enable Voice &amp; Sound</strong> (wait for green <code>Cloud Live</code> dot at top-right).</li>
-              <li>Click <strong>▶ Start Round</strong> in <code>/admin</code> on your laptop — your phone &amp; secondary display will sync automatically over any Wi-Fi or 5G! (You can also tap <strong>🎮 Demo → ▶ Start 5-Day</strong> directly on the phone to test standalone.)</li>
+              <li>Keep <strong>ONLY ONE <code>/admin</code> tab</strong> open on the experimenter laptop (close <code>/demo</code> during real runs).</li>
+              <li>Scan <strong><code>/plant</code></strong> on the display phone and tap the screen once to enable Mr. Basil's voice.</li>
+              <li>Scan <strong><code>/camera</code></strong> on the box phone, tap <strong>▶ Start Box Camera</strong> → <strong>🕶️ Dark Box Mode</strong>, and place it inside the transparent box.</li>
+              <li>Click <strong>▶ Start Round</strong> in <code>/admin</code> — CSV logs auto-download when each participant finishes Day 5!</li>
             </ol>`;
         });
     </script>
