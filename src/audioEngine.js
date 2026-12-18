@@ -12,6 +12,9 @@ export class AudioEngine {
     this.unlocked = false;
     this.preferredVoice = null;
     this.currentAudio = null;
+    this.currentBufferSource = null;
+    this.bufferCache = new Map();
+    this.speakSeq = 0;
     this.speaking = false;
     this.onSpeakingChange = null;
 
@@ -30,15 +33,32 @@ export class AudioEngine {
     }
   }
 
-  async unlock() {
+  ensureContext() {
     if (!this.ctx) {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (AudioCtx) {
         this.ctx = new AudioCtx();
       }
     }
-    if (this.ctx && this.ctx.state === 'suspended') {
-      await this.ctx.resume();
+    return this.ctx;
+  }
+
+  async unlock() {
+    const ctx = this.ensureContext();
+    if (ctx && ctx.state === 'suspended') {
+      await ctx.resume();
+    }
+    // Play a 1-sample silent buffer to permanently unlock Web Audio on iOS Safari
+    if (ctx) {
+      try {
+        const silent = ctx.createBuffer(1, 1, 22050);
+        const src = ctx.createBufferSource();
+        src.buffer = silent;
+        src.connect(ctx.destination);
+        src.start(0);
+      } catch {
+        // ignore
+      }
     }
     this.unlocked = true;
     // Play a tiny gentle confirmation pluck
@@ -51,8 +71,23 @@ export class AudioEngine {
   }
 
   stopSpeech() {
+    this.speakSeq += 1;
+    if (this.currentBufferSource) {
+      try {
+        this.currentBufferSource.onended = null;
+        this.currentBufferSource.stop();
+        this.currentBufferSource.disconnect();
+      } catch {
+        // ignore
+      }
+      this.currentBufferSource = null;
+    }
     if (this.currentAudio) {
-      this.currentAudio.pause();
+      try {
+        this.currentAudio.pause();
+      } catch {
+        // ignore
+      }
       this.currentAudio = null;
     }
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
@@ -61,20 +96,88 @@ export class AudioEngine {
     this.setSpeaking(false);
   }
 
+  async loadDecodedBuffer(promptId) {
+    if (this.bufferCache.has(promptId)) {
+      return this.bufferCache.get(promptId);
+    }
+    const ctx = this.ensureContext();
+    if (!ctx) return null;
+
+    for (const ext of ['m4a', 'mp3', 'wav']) {
+      try {
+        const url = `/audio/${promptId}.${ext}`;
+        const res = await fetch(url);
+        if (!res.ok) continue;
+        const arrBuf = await res.arrayBuffer();
+        const audioBuf = await new Promise((resolve, reject) => {
+          const p = ctx.decodeAudioData(arrBuf.slice(0), resolve, reject);
+          if (p && typeof p.then === 'function') p.then(resolve, reject);
+        });
+        this.bufferCache.set(promptId, audioBuf);
+        return audioBuf;
+      } catch {
+        // Try next extension
+      }
+    }
+    return null;
+  }
+
   /**
    * Play Mr. Basil's spoken prompt.
+   * Uses unlocked Web Audio API (AudioBufferSourceNode) so iOS Safari NEVER blocks
+   * subsequent prompts triggered asynchronously over WebSocket!
    * Calls onStart() at true audio onset and onEnd() when finished.
    */
   async speakPrompt({ promptId, text, onStart, onEnd }) {
     this.stopSpeech();
     if (!text) return;
+    const seq = this.speakSeq;
 
-    // 1) Try pre-generated Gemini 3.8 TTS studio audio in public/audio/<promptId>.(m4a|mp3|wav)
+    // 1) Primary (iOS Safari safe!): Web Audio decode + AudioBufferSourceNode
+    if (promptId) {
+      try {
+        const ctx = this.ensureContext();
+        if (ctx) {
+          if (ctx.state === 'suspended') {
+            await ctx.resume().catch(() => {});
+          }
+          const audioBuf = await this.loadDecodedBuffer(promptId);
+          if (seq !== this.speakSeq) return; // Superseded by a newer prompt
+          if (audioBuf) {
+            const src = ctx.createBufferSource();
+            src.buffer = audioBuf;
+            src.connect(ctx.destination);
+            this.currentBufferSource = src;
+
+            src.onended = () => {
+              if (this.currentBufferSource === src) {
+                this.currentBufferSource = null;
+              }
+              if (seq !== this.speakSeq) return;
+              this.setSpeaking(false);
+              if (onEnd) onEnd();
+            };
+
+            this.setSpeaking(true);
+            src.start(0);
+            if (onStart) onStart();
+            return;
+          }
+        }
+      } catch {
+        // Fall through to HTMLAudioElement / SpeechSynthesis
+      }
+    }
+
+    if (seq !== this.speakSeq) return;
+
+    // 2) Fallback: HTMLAudioElement
     if (promptId) {
       for (const ext of ['m4a', 'mp3', 'wav']) {
         try {
           const url = `/audio/${promptId}.${ext}`;
           const head = await fetch(url, { method: 'HEAD' });
+          if (seq !== this.speakSeq) return;
           if (head.ok) {
             const audio = new Audio(url);
             this.currentAudio = audio;
@@ -100,7 +203,9 @@ export class AudioEngine {
       }
     }
 
-    // 2) Fallback: tuned Web Speech API
+    if (seq !== this.speakSeq) return;
+
+    // 3) Final fallback: tuned Web Speech API
     this.speakWithSynthesis(text, onStart, onEnd);
   }
 

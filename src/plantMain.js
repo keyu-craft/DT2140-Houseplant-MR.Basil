@@ -42,11 +42,16 @@ async function requestWakeLock() {
   }
 }
 
-btnUnlock.addEventListener('click', async () => {
-  await audio.unlock();
-  requestWakeLock();
+async function unlockOnUserGesture() {
+  if (!audio.unlocked) {
+    await audio.unlock();
+    requestWakeLock();
+  }
   btnUnlock.classList.add('hidden');
-});
+}
+
+btnUnlock.addEventListener('click', unlockOnUserGesture);
+window.addEventListener('pointerdown', unlockOnUserGesture, { once: true, passive: true });
 
 btnDemoDrawer.addEventListener('click', () => {
   demoDrawer.classList.toggle('open');

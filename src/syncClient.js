@@ -217,22 +217,37 @@ export class SyncClient {
     }
 
     // Cross-device real-time WebSocket over standard port 443 (works on eduroam, 5G, Safari, Chrome!)
-    this.connectCloudWs();
+    this.connectCloudWs(false);
+
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && this.mode === 'cloud') {
+          if (!this.ws || this.ws.readyState !== WebSocket.OPEN) {
+            this.connectCloudWs(true);
+          } else if (!this.isController) {
+            this.publishCloud({ event: 'request_state' });
+          }
+        }
+      });
+    }
   }
 
-  connectCloudWs() {
+  connectCloudWs(isReconnect = false) {
     if (this.ws) {
       try {
+        this.ws.onclose = null;
         this.ws.close();
       } catch {
         // ignore
       }
     }
-    const wsUrl = `wss://ntfy.sh/${this.cloudTopic}/ws`;
+    const qs = isReconnect ? '?since=5s' : '';
+    const wsUrl = `wss://ntfy.sh/${this.cloudTopic}/ws${qs}`;
     const ws = new WebSocket(wsUrl);
     this.ws = ws;
 
     ws.onopen = () => {
+      if (this.ws !== ws) return;
       this.wsConnected = true;
       this.emit('connection', { ok: true, mode: 'cloud', label: 'Cloud Live' });
       // When a Phone or Secondary Display joins, ask /admin for the latest state immediately!
@@ -242,6 +257,7 @@ export class SyncClient {
     };
 
     ws.onmessage = (ev) => {
+      if (this.ws !== ws) return;
       try {
         const envelope = JSON.parse(ev.data);
         if (envelope.event !== 'message' || !envelope.message) return;
@@ -253,12 +269,14 @@ export class SyncClient {
     };
 
     ws.onclose = () => {
+      if (this.ws !== ws) return;
       this.wsConnected = false;
       this.emit('connection', { ok: false, mode: 'cloud', label: 'Reconnecting' });
-      setTimeout(() => this.connectCloudWs(), 2000);
+      setTimeout(() => this.connectCloudWs(true), 1500);
     };
 
     ws.onerror = () => {
+      if (this.ws !== ws) return;
       this.wsConnected = false;
     };
   }
