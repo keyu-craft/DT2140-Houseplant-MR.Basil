@@ -1,6 +1,14 @@
 /**
- * Dual-Mode Sync Client for Houseplant Lab (Hub Mode + Vercel Static BroadcastChannel Mode)
- * Shares the exact pure multi-cube engine (`shared/engine.mjs`) with `server.mjs`.
+ * Triple-Mode Sync Client for Houseplant Lab
+ * ------------------------------------------
+ * 1) HUB MODE (Local `npm start` or Render Node server):
+ *    Uses SSE (`/events`) + REST (`/api/*`) on the authoritative Node server.
+ *
+ * 2) CLOUD ROOM MODE (Automatic on Vercel `https://mrbasil.vercel.app`!):
+ *    Uses zero-config HTTPS/WSS port-443 relay (`wss://ntfy.sh/houseplant_mrbasil_<room>/ws`)
+ *    + same-browser `BroadcastChannel`, enabling REAL-TIME cross-device sync across
+ *    Mac (`/admin`), Phone (`/plant`), Secondary Display (`/prompt`), and ArUco Camera
+ *    even on KTH `eduroam` Wi-Fi or 4G/5G!
  */
 
 import { SCENARIOS } from '../shared/scenarios.mjs';
@@ -14,8 +22,10 @@ import {
   logsToCsv
 } from '../shared/engine.mjs';
 
-const STORAGE_KEY = 'houseplant_lab_static_state_v3';
-const CHANNEL_NAME = 'houseplant_lab_sync_v3';
+const STORAGE_KEY = 'houseplant_lab_static_state_v4';
+const CHANNEL_NAME = 'houseplant_lab_sync_v4';
+const DEFAULT_ROOM = 'dt2140g12';
+const CLOUD_PREFIX = 'houseplant_mrbasil_';
 
 function loadStaticState() {
   try {
@@ -24,7 +34,7 @@ function loadStaticState() {
   } catch {
     // ignore
   }
-  return createInitialState('STATIC_DEMO');
+  return createInitialState('CLOUD_ROOM');
 }
 
 function saveStaticState(st) {
@@ -36,9 +46,15 @@ function saveStaticState(st) {
 }
 
 export class SyncClient {
-  constructor() {
-    this.mode = 'detecting';
+  constructor({ isController = false } = {}) {
+    this.isController = isController;
+    this.mode = 'detecting'; // 'hub' | 'cloud'
     this.hubBase = this.resolveHubBase();
+    this.roomId = this.resolveRoomId();
+    this.cloudTopic = `${CLOUD_PREFIX}${this.roomId}`;
+    this.senderId = `c_${Math.random().toString(36).slice(2, 9)}`;
+    this.seenMsgIds = new Set();
+
     this.listeners = {
       state: new Set(),
       prompt: new Set(),
@@ -46,7 +62,10 @@ export class SyncClient {
       overnight: new Set(),
       connection: new Set()
     };
+
     this.es = null;
+    this.ws = null;
+    this.wsConnected = false;
     this.sseConnected = false;
     this.pollTimer = null;
     this.bc = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(CHANNEL_NAME) : null;
@@ -69,6 +88,23 @@ export class SyncClient {
       // ignore
     }
     return '';
+  }
+
+  resolveRoomId() {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const r = params.get('room');
+      if (r) {
+        const clean = r.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 24) || DEFAULT_ROOM;
+        localStorage.setItem('houseplant_cloud_room', clean);
+        return clean;
+      }
+      const saved = localStorage.getItem('houseplant_cloud_room');
+      if (saved) return saved;
+    } catch {
+      // ignore
+    }
+    return DEFAULT_ROOM;
   }
 
   on(event, fn) {
@@ -94,15 +130,15 @@ export class SyncClient {
       this.mode = 'hub';
       this.startHubSync();
     } else {
-      this.mode = 'static';
-      this.startStaticSync();
+      this.mode = 'cloud';
+      this.startCloudSync();
     }
     return this.mode;
   }
 
   async probeHub() {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 1600);
+    const timer = setTimeout(() => controller.abort(), 1400);
     try {
       const res = await fetch(`${this.hubBase}/api/health`, {
         cache: 'no-store',
@@ -117,6 +153,8 @@ export class SyncClient {
       return false;
     }
   }
+
+  // ===================== 1. LOCAL / RENDER HUB MODE =====================
 
   startHubSync() {
     this.emit('connection', { ok: true, mode: 'hub', label: 'Live' });
@@ -166,31 +204,127 @@ export class SyncClient {
     }
   }
 
-  startStaticSync() {
-    this.emit('connection', { ok: true, mode: 'static', label: 'Web Demo' });
+  // ===================== 2. CLOUD ROOM SYNC MODE (VERCEL + EDUROAM + 5G!) =====================
+
+  startCloudSync() {
+    this.emit('connection', { ok: true, mode: 'cloud', label: 'Connecting…' });
     this.currentState = loadStaticState();
     this.emit('state', this.currentState);
 
+    // Same-browser fast path (/demo split-screen)
     if (this.bc) {
-      this.bc.onmessage = (ev) => {
-        const msg = ev.data;
-        if (!msg || !msg.event) return;
-        if (msg.event === 'state') this.currentState = msg.payload;
-        this.emit(msg.event, msg.payload);
-      };
+      this.bc.onmessage = (ev) => this.handleIncomingRelayMessage(ev.data);
     }
 
-    window.addEventListener('storage', (ev) => {
-      if (ev.key === STORAGE_KEY && ev.newValue) {
-        try {
-          const parsed = JSON.parse(ev.newValue);
-          this.currentState = parsed;
-          this.emit('state', parsed);
-        } catch {
-          // ignore
-        }
+    // Cross-device real-time WebSocket over standard port 443 (works on eduroam, 5G, Safari, Chrome!)
+    this.connectCloudWs();
+  }
+
+  connectCloudWs() {
+    if (this.ws) {
+      try {
+        this.ws.close();
+      } catch {
+        // ignore
       }
-    });
+    }
+    const wsUrl = `wss://ntfy.sh/${this.cloudTopic}/ws`;
+    const ws = new WebSocket(wsUrl);
+    this.ws = ws;
+
+    ws.onopen = () => {
+      this.wsConnected = true;
+      this.emit('connection', { ok: true, mode: 'cloud', label: 'Cloud Live' });
+      // When a Phone or Secondary Display joins, ask /admin for the latest state immediately!
+      if (!this.isController) {
+        this.publishCloud({ event: 'request_state' });
+      }
+    };
+
+    ws.onmessage = (ev) => {
+      try {
+        const envelope = JSON.parse(ev.data);
+        if (envelope.event !== 'message' || !envelope.message) return;
+        const msg = JSON.parse(envelope.message);
+        this.handleIncomingRelayMessage(msg);
+      } catch {
+        // Ignore non-JSON keepalive frames
+      }
+    };
+
+    ws.onclose = () => {
+      this.wsConnected = false;
+      this.emit('connection', { ok: false, mode: 'cloud', label: 'Reconnecting' });
+      setTimeout(() => this.connectCloudWs(), 2000);
+    };
+
+    ws.onerror = () => {
+      this.wsConnected = false;
+    };
+  }
+
+  async publishCloud(msg) {
+    const packet = {
+      ...msg,
+      senderId: this.senderId,
+      msgId: `${this.senderId}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`
+    };
+    this.seenMsgIds.add(packet.msgId);
+    if (this.seenMsgIds.size > 300) {
+      const first = this.seenMsgIds.values().next().value;
+      this.seenMsgIds.delete(first);
+    }
+
+    if (this.bc) {
+      try {
+        this.bc.postMessage(packet);
+      } catch {
+        // ignore
+      }
+    }
+
+    try {
+      await fetch(`https://ntfy.sh/${this.cloudTopic}`, {
+        method: 'POST',
+        body: JSON.stringify(packet)
+      });
+    } catch (err) {
+      console.warn('Cloud relay publish failed:', err.message);
+    }
+  }
+
+  handleIncomingRelayMessage(msg) {
+    if (!msg || !msg.event) return;
+    if (msg.senderId === this.senderId) return;
+    if (msg.msgId && this.seenMsgIds.has(msg.msgId)) return;
+    if (msg.msgId) this.seenMsgIds.add(msg.msgId);
+
+    if (msg.event === 'request_state') {
+      if (this.isController) {
+        const st = loadStaticState();
+        this.publishCloud({ event: 'state', payload: st });
+      }
+      return;
+    }
+
+    // Remote action from Phone (Replay/ACK), Secondary Display (ACK), or Shri's ArUco Detector!
+    if (msg.event === 'action' && msg.endpoint) {
+      if (this.isController) {
+        this.handleLocalEngineAction(msg.endpoint, msg.body || {});
+      }
+      return;
+    }
+
+    if (msg.event === 'state' && msg.payload) {
+      this.currentState = msg.payload;
+      saveStaticState(msg.payload);
+      this.emit('state', msg.payload);
+      return;
+    }
+
+    if (['prompt', 'feedback', 'overnight'].includes(msg.event)) {
+      this.emit(msg.event, msg.payload);
+    }
   }
 
   clearStaticTimers() {
@@ -198,7 +332,7 @@ export class SyncClient {
     this.staticTimers = [];
   }
 
-  broadcastStatic(event, payload) {
+  broadcastCloud(event, payload) {
     if (event === 'state') {
       payload.serverNow = Date.now();
       payload.logsCount = (payload.logs || []).length;
@@ -206,16 +340,12 @@ export class SyncClient {
       saveStaticState(payload);
     }
     this.emit(event, payload);
-    if (this.bc) {
-      try {
-        this.bc.postMessage({ event, payload });
-      } catch {
-        // ignore
-      }
-    }
+    this.publishCloud({ event, payload });
   }
 
-  async post(endpoint, body = {}) {
+  // ===================== UNIFIED ACTIONS =====================
+
+  async post(endpoint, body = {}, { localDirect = false } = {}) {
     if (this.mode === 'hub') {
       const res = await fetch(`${this.hubBase}${endpoint}`, {
         method: 'POST',
@@ -224,7 +354,15 @@ export class SyncClient {
       });
       return res.json();
     }
-    return this.handleStaticAction(endpoint, body);
+
+    // In Cloud Mode:
+    // - Controller (/admin) or explicit standalone phone demo (`localDirect`) executes engine & broadcasts!
+    // - Displays (/plant, /prompt) forward Replay/ACK actions to /admin over the Cloud Room!
+    if (this.isController || localDirect) {
+      return this.handleLocalEngineAction(endpoint, body);
+    }
+    await this.publishCloud({ event: 'action', endpoint, body });
+    return { ok: true, relayed: true };
   }
 
   downloadCsv() {
@@ -243,14 +381,14 @@ export class SyncClient {
     URL.revokeObjectURL(url);
   }
 
-  handleStaticAction(endpoint, body) {
+  handleLocalEngineAction(endpoint, body) {
     const st = loadStaticState();
 
     const goToDay = (index) => {
       this.clearStaticTimers();
       const { prompt } = activateDay(st, index);
-      this.broadcastStatic('state', st);
-      if (prompt) this.broadcastStatic('prompt', prompt);
+      this.broadcastCloud('state', st);
+      if (prompt) this.broadcastCloud('prompt', prompt);
     };
 
     const clearBox = () => {
@@ -265,16 +403,16 @@ export class SyncClient {
         st.status = 'overnight';
         st.plant.isOvernight = true;
         st.plant.timeOfDay = 'evening';
-        this.broadcastStatic('overnight', {
+        this.broadcastCloud('overnight', {
           fromDay,
           toDay,
           nextStage: nextSpec ? nextSpec.growthStage : st.plant.growthStage + 1
         });
-        this.broadcastStatic('state', st);
+        this.broadcastCloud('state', st);
         this.staticTimers.push(setTimeout(() => goToDay(nextIndex), 2200));
         return { ok: true, advancedToOvernight: true };
       }
-      this.broadcastStatic('state', st);
+      this.broadcastCloud('state', st);
       return { ok: true };
     };
 
@@ -303,8 +441,8 @@ export class SyncClient {
           st.dayTiming.replayCount += 1;
         }
         st.activePrompt = { ...st.activePrompt, nonce: Date.now(), isReplay: true };
-        this.broadcastStatic('state', st);
-        this.broadcastStatic('prompt', st.activePrompt);
+        this.broadcastCloud('state', st);
+        this.broadcastCloud('prompt', st.activePrompt);
       }
       return { ok: true };
     }
@@ -328,7 +466,7 @@ export class SyncClient {
         visualNeed: 'healthy',
         isOvernight: false
       };
-      this.broadcastStatic('state', st);
+      this.broadcastCloud('state', st);
       return { ok: true };
     }
 
@@ -344,7 +482,7 @@ export class SyncClient {
       }
       st.plant.visualNeed = 'healthy';
       st.plant.isOvernight = Boolean(body.isOvernight);
-      this.broadcastStatic('state', st);
+      this.broadcastCloud('state', st);
       return { ok: true };
     }
 
@@ -357,10 +495,10 @@ export class SyncClient {
         const now = Date.now();
         if (body.type === 'onset' && !st.dayTiming.promptOnsetTs) {
           st.dayTiming.promptOnsetTs = now;
-          this.broadcastStatic('state', st);
+          this.broadcastCloud('state', st);
         } else if (body.type === 'end' && !st.dayTiming.promptEndTs) {
           st.dayTiming.promptEndTs = now;
-          this.broadcastStatic('state', st);
+          this.broadcastCloud('state', st);
         }
       }
       return { ok: true };
@@ -370,14 +508,14 @@ export class SyncClient {
       const idx = typeof body.logIndex === 'number' ? body.logIndex : st.logs.length - 1;
       if (st.logs[idx]) {
         st.logs[idx].sensorError = !st.logs[idx].sensorError;
-        this.broadcastStatic('state', st);
+        this.broadcastCloud('state', st);
       }
       return { ok: true };
     }
 
     if (endpoint === '/api/logs/clear') {
       st.logs = [];
-      this.broadcastStatic('state', st);
+      this.broadcastCloud('state', st);
       return { ok: true };
     }
 
@@ -389,16 +527,16 @@ export class SyncClient {
         typeof body.markerId === 'number' ? body.markerId : null
       );
       if (!res.ok || res.ignored) return res;
-      if (res.feedback) this.broadcastStatic('feedback', res.feedback);
-      this.broadcastStatic('state', st);
+      if (res.feedback) this.broadcastCloud('feedback', res.feedback);
+      this.broadcastCloud('state', st);
 
       if (res.dayCompleted) {
         if (res.requireNightClearAfter) {
           this.staticTimers.push(
             setTimeout(() => {
               const { prompt } = enterNightClear(st, res.nextIndex);
-              this.broadcastStatic('state', st);
-              if (prompt) this.broadcastStatic('prompt', prompt);
+              this.broadcastCloud('state', st);
+              if (prompt) this.broadcastCloud('prompt', prompt);
             }, 1600)
           );
         } else {

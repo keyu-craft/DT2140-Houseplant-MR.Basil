@@ -80,21 +80,24 @@
       </div>
 
       <div class="plant-hud-bottom">
-        <!-- Collapsible Standalone Phone Preview Drawer (shown ONLY in Vercel static mode when tapped) -->
+        <!-- Collapsible Standalone Phone Preview Drawer (shown in Cloud mode when tapped) -->
         <div id="demo-drawer" class="demo-drawer">
+          <div class="demo-row">
+            <button id="btn-mobile-start" class="demo-chip btn-primary" style="color:#fff">▶ Start 5-Day</button>
+            <button id="btn-mobile-clear" class="demo-chip btn-night" style="color:#fff">🌙 Clear Box</button>
+            <button class="demo-chip btn-water" style="color:#fff" data-cube="water">+Water</button>
+            <button class="demo-chip btn-sun" data-cube="light">+Light</button>
+            <button class="demo-chip btn-fert" style="color:#fff" data-cube="nutrients">+Nutrients</button>
+          </div>
           <div class="demo-row">
             <button class="demo-chip" data-stage="0">D1 Seed</button>
             <button class="demo-chip" data-stage="1">D2 Sprout</button>
             <button class="demo-chip" data-stage="2">D3 Leafy</button>
             <button class="demo-chip" data-stage="3">D4 Bushy</button>
             <button class="demo-chip" data-stage="4">D5 Mature</button>
-          </div>
-          <div class="demo-row">
-            <button class="demo-chip" data-time="morning">🌅 Day</button>
-            <button class="demo-chip" data-overnight="true">🌙 Night</button>
-            <button class="demo-chip btn-water" data-cube="water">+Water</button>
-            <button class="demo-chip btn-sun" data-cube="light">+Light</button>
-            <button class="demo-chip btn-fert" data-cube="nutrients">+Nutrients</button>
+            <button class="demo-chip" data-time="morning">🌅</button>
+            <button class="demo-chip" data-time="afternoon">☀️</button>
+            <button class="demo-chip" data-time="evening">🌇</button>
           </div>
         </div>
 

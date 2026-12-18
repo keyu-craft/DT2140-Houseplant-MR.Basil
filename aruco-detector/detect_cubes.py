@@ -33,12 +33,19 @@ MARKER_TO_RESOURCE = {
 
 def main():
     parser = argparse.ArgumentParser(description="Houseplant Lab 6-Cube Under-Box ArUco Detector")
-    parser.add_argument("--hub", default="http://localhost:3000", help="Hub base URL")
+    parser.add_argument("--hub", default="http://localhost:3000", help="Local Hub base URL")
+    parser.add_argument("--cloud-room", default="", help="Send directly to Vercel Cloud Sync room (e.g. dt2140g12) over HTTPS port 443!")
     parser.add_argument("--cam", type=int, default=1, help="Camera index (0 = laptop, 1 = phone/USB)")
     parser.add_argument("--stable-frames", type=int, default=5, help="Consecutive frames needed before triggering")
     parser.add_argument("--clear-sec", type=float, default=0.8, help="Empty-box duration before sending /api/box/cleared")
     parser.add_argument("--flip", action="store_true", help="Horizontally flip camera image if mirrored")
     args = parser.parse_args()
+
+    def send_event(endpoint, body):
+        if args.cloud_room:
+            url = f"https://ntfy.sh/houseplant_mrbasil_{args.cloud_room}"
+            return requests.post(url, json={"event": "action", "endpoint": endpoint, "body": body}, timeout=2.0)
+        return requests.post(f"{args.hub.rstrip('/')}{endpoint}", json=body, timeout=1.5)
 
     aruco_dict = cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_4X4_50)
     aruco_params = cv2.aruco.DetectorParameters()
@@ -91,11 +98,7 @@ def main():
                 had_cubes_on_box = True
                 empty_since = None
                 try:
-                    resp = requests.post(
-                        f"{args.hub.rstrip('/')}/api/cube",
-                        json={"resource": resource, "markerId": m, "source": "sensor"},
-                        timeout=1.5,
-                    )
+                    resp = send_event("/api/cube", {"resource": resource, "markerId": m, "source": "sensor"})
                     last_status_msg = f"PLACED ID {m} ({resource.upper()}) -> HTTP {resp.status_code}"
                     print(f"[ArUco] {last_status_msg}")
                 except Exception as exc:
@@ -111,11 +114,7 @@ def main():
                     had_cubes_on_box = False
                     empty_since = None
                     try:
-                        resp = requests.post(
-                            f"{args.hub.rstrip('/')}/api/box/cleared",
-                            json={"source": "sensor"},
-                            timeout=1.5,
-                        )
+                        resp = send_event("/api/box/cleared", {"source": "sensor"})
                         last_status_msg = f"BOX CLEARED (Night Reset) -> HTTP {resp.status_code}"
                         print(f"[ArUco] {last_status_msg}")
                     except Exception as exc:

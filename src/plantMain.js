@@ -55,24 +55,31 @@ btnDemoDrawer.addEventListener('click', () => {
 
 demoDrawer.querySelectorAll('[data-stage]').forEach((b) =>
   b.addEventListener('click', () =>
-    sync.post('/api/control/preview', { growthStage: Number(b.dataset.stage), isOvernight: false })
+    sync.post('/api/control/preview', { growthStage: Number(b.dataset.stage), isOvernight: false }, { localDirect: true })
   )
 );
 demoDrawer.querySelectorAll('[data-time]').forEach((b) =>
   b.addEventListener('click', () =>
-    sync.post('/api/control/preview', { timeOfDay: b.dataset.time, isOvernight: false })
-  )
-);
-demoDrawer.querySelectorAll('[data-overnight]').forEach((b) =>
-  b.addEventListener('click', () =>
-    sync.post('/api/control/preview', { timeOfDay: 'evening', isOvernight: true })
+    sync.post('/api/control/preview', { timeOfDay: b.dataset.time, isOvernight: false }, { localDirect: true })
   )
 );
 demoDrawer.querySelectorAll('[data-cube]').forEach((b) =>
   b.addEventListener('click', () =>
-    sync.post('/api/cube', { resource: b.dataset.cube, source: 'mobile_demo' })
+    sync.post('/api/cube', { resource: b.dataset.cube, source: 'mobile_demo' }, { localDirect: true })
   )
 );
+document.getElementById('btn-mobile-start')?.addEventListener('click', async () => {
+  await audio.unlock();
+  btnUnlock.classList.add('hidden');
+  sync.post(
+    '/api/session/start',
+    { participantId: 'MOBILE', condition: 'spoken', scenarioId: 'study_5day_main' },
+    { localDirect: true }
+  );
+});
+document.getElementById('btn-mobile-clear')?.addEventListener('click', () => {
+  sync.post('/api/box/cleared', { source: 'mobile_demo' }, { localDirect: true });
+});
 
 btnReplay.addEventListener('click', () => {
   sync.post('/api/control/replay').catch(() => {});
@@ -128,7 +135,7 @@ sync.on('connection', ({ ok, mode, label }) => {
   connDot.classList.toggle('offline', !ok);
   connText.textContent = label;
   const inIframe = window.self !== window.top;
-  if (mode === 'static' && !inIframe) {
+  if (mode === 'cloud' && !inIframe) {
     btnDemoDrawer.style.display = 'inline-flex';
   }
 });

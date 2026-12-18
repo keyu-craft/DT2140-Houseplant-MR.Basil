@@ -142,9 +142,9 @@
             </ol>`;
         })
         .catch(async () => {
-          // Static hosting mode (e.g. Vercel): generate QR codes directly in browser!
-          badge.className = 'badge badge-amber';
-          badge.textContent = '☁️ Static Web Preview Mode (Vercel) — /demo & Standalone Mobile Preview Active';
+          // Vercel Cloud Room Mode (real-time cross-device WSS sync on port 443!)
+          badge.className = 'badge badge-green';
+          badge.textContent = '🟢 Cloud Live Sync Active (Works across Mac ↔ Phone ↔ iPad on eduroam & 5G!)';
           const origin = window.location.origin;
           const urls = {
             plant: `${origin}/plant`,
@@ -158,17 +158,18 @@
           ]);
           renderQrs(urls, { plant: plantQr, prompt: promptQr, admin: adminQr });
           box.textContent =
-            `Vercel Static URLs:\n` +
-            `Split Preview:     ${origin}/demo\n` +
-            `Phone (3D Plant):  ${urls.plant}\n` +
-            `Secondary Display: ${urls.prompt}\n` +
-            `Admin Console:     ${urls.admin}`;
+            `Cloud Sync Room: dt2140g12 (default)\n` +
+            `1. Open Admin on laptop:      ${urls.admin}\n` +
+            `2. Scan Phone QR (3D Plant):  ${urls.plant}\n` +
+            `3. Scan Tablet QR (Written):  ${urls.prompt}\n` +
+            `Split Preview (1 screen):     ${origin}/demo`;
           tipBox.innerHTML = `
-            <strong>ℹ️ About Vercel Static Mode vs. Multi-Device Sync:</strong>
-            <ul style="margin:6px 0 0 18px">
-              <li>On <strong>Vercel</strong>, all pages work right away! Open <strong><code>/demo</code></strong> on one computer (or tap <strong>🎮 Demo</strong> on your phone in <code>/plant</code>) to test all 5 stages, lighting, prompts &amp; CSV export.</li>
-              <li>Because Vercel is static hosting (it does not run the persistent <code>server.mjs</code> SSE backend), <strong>cross-device sync</strong> (Phone ↔ iPad ↔ Shri's Python Camera) requires either running <code>npm start</code> locally OR deploying this exact repo to <strong>Render.com</strong> (free tier, <code>render.yaml</code> included) for an HTTPS cloud hub!</li>
-            </ul>`;
+            <strong>✅ How to run across Phone + Tablet + Laptop on campus Wi-Fi (eduroam):</strong>
+            <ol style="margin:6px 0 0 18px">
+              <li>Keep <strong><code>/admin</code></strong> open on your laptop (it acts as the live study controller &amp; CSV logger).</li>
+              <li>Scan the <strong>Phone QR (<code>/plant</code>)</strong> on your phone and tap <strong>🔊 Tap to Enable Voice &amp; Sound</strong> (wait for green <code>Cloud Live</code> dot at top-right).</li>
+              <li>Click <strong>▶ Start Round</strong> in <code>/admin</code> on your laptop — your phone &amp; secondary display will sync automatically over any Wi-Fi or 5G! (You can also tap <strong>🎮 Demo → ▶ Start 5-Day</strong> directly on the phone to test standalone.)</li>
+            </ol>`;
         });
     </script>
   </body>

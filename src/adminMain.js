@@ -21,11 +21,11 @@ const btnCubeLight = document.getElementById('btn-cube-light');
 const btnCubeNutrients = document.getElementById('btn-cube-nutrients');
 const boxContents = document.getElementById('box-contents');
 
-const sync = new SyncClient();
+const sync = new SyncClient({ isController: true });
 
 document.querySelectorAll('a[href="/api/logs.csv"]').forEach((link) => {
   link.addEventListener('click', (e) => {
-    if (sync.mode === 'static') {
+    if (sync.mode !== 'hub') {
       e.preventDefault();
       sync.downloadCsv();
     }
@@ -89,7 +89,7 @@ document.querySelectorAll('[data-overnight]').forEach((btn) => {
 
 function renderState(s) {
   if (!s) return;
-  const modeTag = sync.mode === 'static' ? 'WEB DEMO' : 'LIVE HUB';
+  const modeTag = sync.mode === 'cloud' ? `CLOUD SYNC (${sync.roomId})` : 'LIVE HUB';
   liveStatus.textContent = `${modeTag} · ${s.status.toUpperCase()} · ${s.condition}`;
 
   if (s.boxInventory) {
@@ -211,8 +211,14 @@ sync.init().then((mode) => {
       })
       .catch(() => {});
   } else {
+    const cloudUrl = `https://ntfy.sh/${sync.cloudTopic}`;
     apiSnippet.textContent =
-      `# Running in Vercel Static Web Demo mode (syncs same-browser tabs & /demo via BroadcastChannel).\n` +
-      `# For multi-device Phone <-> Secondary Display <-> ArUco Camera sync, run \`npm start\` locally or deploy on Render / Lovable.`;
+      `# CLOUD ROOM SYNC ACTIVE (works on Vercel + KTH eduroam + 5G! Keep /admin open on laptop)\n` +
+      `# 1. Send cube placement from Shri's phone or Python script:\n` +
+      `curl -X POST ${cloudUrl} -d '{"event":"action","endpoint":"/api/cube","body":{"resource":"water","markerId":0,"source":"sensor"}}'\n\n` +
+      `# 2. Send Night Box-Clear when all cubes are removed:\n` +
+      `curl -X POST ${cloudUrl} -d '{"event":"action","endpoint":"/api/box/cleared","body":{"source":"sensor"}}'\n\n` +
+      `# Or run our Python script directly in Cloud Mode:\n` +
+      `python3 aruco-detector/detect_cubes.py --cloud-room ${sync.roomId} --cam 1`;
   }
 });
