@@ -14,6 +14,7 @@ export default defineConfig({
         prompt: resolve(__dirname, 'prompt/index.html'),
         admin: resolve(__dirname, 'admin/index.html'),
         camera: resolve(__dirname, 'camera/index.html'),
+        survey: resolve(__dirname, 'survey/index.html'),
         demo: resolve(__dirname, 'demo/index.html')
       }
     }

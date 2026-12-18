@@ -460,6 +460,7 @@ const server = http.createServer(async (req, res) => {
     '/prompt': 'prompt/index.html',
     '/admin': 'admin/index.html',
     '/camera': 'camera/index.html',
+    '/survey': 'survey/index.html',
     '/demo': 'demo/index.html'
   };
 
