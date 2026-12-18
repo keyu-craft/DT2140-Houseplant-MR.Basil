@@ -38,6 +38,7 @@ def main():
     parser.add_argument("--cam", type=int, default=1, help="Camera index (0 = laptop, 1 = phone/USB)")
     parser.add_argument("--stable-frames", type=int, default=5, help="Consecutive frames needed before triggering")
     parser.add_argument("--clear-sec", type=float, default=0.8, help="Empty-box duration before sending /api/box/cleared")
+    parser.add_argument("--unlatch-sec", type=float, default=1.5, help="Seconds a removed cube must stay gone before it can trigger again")
     parser.add_argument("--flip", action="store_true", help="Horizontally flip camera image if mirrored")
     args = parser.parse_args()
 
@@ -53,13 +54,27 @@ def main():
 
     cap = cv2.VideoCapture(args.cam)
     if not cap.isOpened():
-        raise RuntimeError(f"Could not open camera index {args.cam}")
+        # On macOS, first-time camera permission dialog appears asynchronously; wait briefly and retry.
+        print("[ArUco] Waiting for macOS camera permission (click 'Allow' if prompted)...")
+        for _ in range(15):
+            time.sleep(0.5)
+            cap.release()
+            cap = cv2.VideoCapture(args.cam)
+            if cap.isOpened():
+                break
+    if not cap.isOpened():
+        raise RuntimeError(
+            f"Could not open camera index {args.cam}. "
+            "On macOS: open System Settings -> Privacy & Security -> Camera -> enable Terminal, then retry."
+        )
 
-    print(f"[ArUco] Camera {args.cam} opened. Hub: {args.hub}")
+    target_desc = f"Cloud Room '{args.cloud_room}' (https://mrbasil.vercel.app)" if args.cloud_room else args.hub
+    print(f"[ArUco] Camera {args.cam} opened. Target: {target_desc}")
     print("[ArUco] 6-Cube Mapping: 0-1=Water, 2-3=Light, 4-5=Nutrients | Press 'q' to quit.")
 
     frame_streaks = {}
     active_on_box = set()
+    missing_since = {}
     had_cubes_on_box = False
     empty_since = None
     last_status_msg = "Box empty — waiting for first cube..."
@@ -90,7 +105,18 @@ def main():
             if m not in visible_ids:
                 frame_streaks[m] = 0
 
+        for m in list(active_on_box):
+            if m in visible_ids:
+                missing_since.pop(m, None)
+            else:
+                if m not in missing_since:
+                    missing_since[m] = now
+                elif (now - missing_since[m]) >= args.unlatch_sec:
+                    active_on_box.discard(m)
+                    missing_since.pop(m, None)
+
         for m in visible_ids:
+            missing_since.pop(m, None)
             frame_streaks[m] = frame_streaks.get(m, 0) + 1
             if frame_streaks[m] >= args.stable_frames and m not in active_on_box:
                 resource = MARKER_TO_RESOURCE[m]
@@ -111,6 +137,7 @@ def main():
                     empty_since = now
                 elif (now - empty_since) >= args.clear_sec:
                     active_on_box.clear()
+                    missing_since.clear()
                     had_cubes_on_box = False
                     empty_since = None
                     try:

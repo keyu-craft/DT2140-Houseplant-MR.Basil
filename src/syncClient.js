@@ -283,11 +283,26 @@ export class SyncClient {
       }
     }
 
+    // Keep wire payloads compact (< 2 KB) so ntfy.sh always delivers inline text (never >4KB attachment)
+    let wirePacket = packet;
+    if (packet.event === 'state' && packet.payload && Array.isArray(packet.payload.logs)) {
+      const { logs, ...compactState } = packet.payload;
+      wirePacket = {
+        ...packet,
+        payload: { ...compactState, logsCount: logs.length }
+      };
+    }
+
+    const bodyStr = JSON.stringify(wirePacket);
     try {
-      await fetch(`https://ntfy.sh/${this.cloudTopic}`, {
+      const res = await fetch(`/api/relay?topic=${encodeURIComponent(this.cloudTopic)}`, {
         method: 'POST',
-        body: JSON.stringify(packet)
+        headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+        body: bodyStr
       });
+      if (!res.ok) {
+        throw new Error(`relay HTTP ${res.status}`);
+      }
     } catch (err) {
       console.warn('Cloud relay publish failed:', err.message);
     }
@@ -316,6 +331,9 @@ export class SyncClient {
     }
 
     if (msg.event === 'state' && msg.payload) {
+      if (this.isController && !Array.isArray(msg.payload.logs)) {
+        msg.payload.logs = this.currentState?.logs || [];
+      }
       this.currentState = msg.payload;
       saveStaticState(msg.payload);
       this.emit('state', msg.payload);
