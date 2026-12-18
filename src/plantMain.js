@@ -78,6 +78,12 @@ btnReplay.addEventListener('click', () => {
   sync.post('/api/control/replay').catch(() => {});
 });
 
+const TIME_LABELS = {
+  morning: { icon: '🌅', label: 'Morning' },
+  afternoon: { icon: '☀️', label: 'Afternoon' },
+  evening: { icon: '🌇', label: 'Evening' }
+};
+
 function renderState(state) {
   if (!state || !state.plant) return;
   // Always keep plant visuals healthy (no deficiency spoilers during study!)
@@ -85,8 +91,9 @@ function renderState(state) {
 
   const p = state.plant;
   const isNight = Boolean(p.isOvernight || state.status === 'awaiting_clear');
-  timeIconEl.textContent = isNight ? '🌙' : '☀️';
-  timeDayEl.textContent = `Day ${p.day} / ${p.totalDays} · ${isNight ? 'Nighttime' : 'Daytime'}`;
+  const tMeta = isNight ? { icon: '🌙', label: 'Nighttime' } : TIME_LABELS[p.timeOfDay] || TIME_LABELS.morning;
+  timeIconEl.textContent = tMeta.icon;
+  timeDayEl.textContent = `Day ${p.day} / ${p.totalDays} · ${tMeta.label}`;
 
   const stageInfo = GROWTH_STAGES[p.growthStage] || GROWTH_STAGES[0];
   stageNameEl.textContent = stageInfo.name;
@@ -169,7 +176,10 @@ sync.on('feedback', (fb) => {
     wrongVignette.classList.add('flash');
     setTimeout(() => wrongVignette.classList.remove('flash'), 650);
     if (fb.condition === 'spoken' && fb.wrongPromptText) {
-      setTimeout(() => audio.speakPrompt({ text: fb.wrongPromptText }), 360);
+      setTimeout(
+        () => audio.speakPrompt({ promptId: fb.wrongPromptId, text: fb.wrongPromptText }),
+        360
+      );
     }
   }
 });

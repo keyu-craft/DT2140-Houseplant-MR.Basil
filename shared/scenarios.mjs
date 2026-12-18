@@ -1,22 +1,14 @@
 /**
- * DT2140 Houseplant Lab — Unified Multi-Cube Recipe Scenarios & Matched Prompt Bank
- * Aligned with Group 12 Google Doc Tab 2 ("prompt& logic") + Experimental Rigor Upgrades.
+ * DT2140 Houseplant Lab — Botanically Authentic 5-Day × Time-of-Day Logic (v3 Anti-Skim Prompts)
  *
- * Unified Resource Naming (6 Physical Cubes Total — 2 of each):
- *   ID 0 -> water     (Blue Cube #1)
- *   ID 1 -> water     (Blue Cube #2)
- *   ID 2 -> light     (Yellow Cube #1)
- *   ID 3 -> light     (Yellow Cube #2)
- *   ID 4 -> nutrients (Brown Cube #1)
- *   ID 5 -> nutrients (Brown Cube #2)
- *
- * Daily Multi-Cube Recipe Loop:
- *   - Each Day presents ONE composite prompt asking for 1–4 cubes (e.g., 2 Nutrients + 2 Water).
- *   - Placing a needed cube triggers immediate tactile particle + non-speech sonification feedback.
- *   - Placing a wrong/excess cube increments `wrongPlacements`, shakes gently, and logs the error.
- *   - Once the exact daily recipe is satisfied, Mr. Basil transitions to Nighttime (starry sky)
- *     and asks the player to remove all cubes from the box (auto-detected via `/api/box/cleared`
- *     or confirmed in `/admin`), preventing leftover cubes from mis-triggering the next day.
+ * Key UX & Experimental Refinements (v3):
+ * 1. Natural Integrated Prompts (NO mechanical "Please give me X cube(s)" suffix!):
+ *    Resource needs and dose cues (single/light vs. double/strong boost) are woven naturally
+ *    at varying positions inside each sentence so Written-condition participants actually read
+ *    the educational content rather than skimming the last 5 words.
+ * 2. Authentic Genovese Sweet Basil clay visuals (cupped quilted leaves, multi-stem bushy
+ *    culinary dome on Day 5, NO flowers!).
+ * 3. Warm, calm, natural conversational voice growth arc (no theatrical cartoon exaggeration).
  */
 
 export const MAX_CUBES_PER_RESOURCE = 2;
@@ -43,254 +35,231 @@ export const MARKER_ID_MAP = {
 };
 
 export const GROWTH_STAGES = [
+  { stage: 0, day: 1, name: 'Seed', visualLabel: 'A seed in fresh soil' },
+  { stage: 1, day: 2, name: 'Sprout', visualLabel: 'A small sprout with baby cotyledons' },
+  { stage: 2, day: 3, name: 'Leafy', visualLabel: 'First cupped sweet-basil true leaves' },
+  { stage: 3, day: 4, name: 'Bushy', visualLabel: 'Branching sweet-basil stems' },
+  { stage: 4, day: 5, name: 'Mature', visualLabel: 'Lush culinary sweet-basil mound (no flowers)' }
+];
+
+export const NIGHT_CLEAR_PROMPTS = {
+  1: {
+    promptId: 'night_clear_d1',
+    text: 'Nighttime has arrived. Please clear everything off the box so I can rest and sprout overnight.'
+  },
+  2: {
+    promptId: 'night_clear_d2',
+    text: 'Time to rest for the night. Please clear the box so I can grow new leaves by morning.'
+  },
+  3: {
+    promptId: 'night_clear_d3',
+    text: 'It is getting dark now. Please clear everything off the box so my stems can branch out overnight.'
+  },
+  4: {
+    promptId: 'night_clear_d4',
+    text: 'Night has fallen. Please clear the box for my final night of growth.'
+  }
+};
+
+export const FINAL_PROMPT = {
+  promptId: 'finale_mature',
+  text: "We've reached the end of our growing journey! Thank you for taking care of me. Remember: morning watering, plenty of daily light, and gentle nutrients only when growing—more isn't always better."
+};
+
+export const WRONG_FEEDBACK_PROMPTS = {
+  water: {
+    promptId: 'wrong_water',
+    text: 'Hmm, I do not need extra water right now—too much moisture can harm my roots.'
+  },
+  light: {
+    promptId: 'wrong_light',
+    text: 'I already have enough light right now—check what else I might need instead.'
+  },
+  nutrients: {
+    promptId: 'wrong_nutrients',
+    text: 'Easy on the nutrients—my soil has plenty right now, so let us skip that.'
+  }
+};
+
+const FULL_5DAY_STEPS = [
+  // --- DAY 1: SEED (2 moments -> Daily Total: 1W, 1L · 0 Nutrients) ---
   {
-    stage: 0,
+    trialId: 1,
     day: 1,
-    name: 'Seedling',
-    visualLabel: 'A seed',
-    subtitle: 'Seed nestled in fresh soil'
+    timeOfDay: 'morning',
+    growthStage: 0,
+    stageLabel: 'Day 1 — Seed',
+    learningObjective: "Damp (not soggy) soil for germination; don't fertilize seeds",
+    required: { water: 1, light: 0, nutrients: 0 },
+    promptId: 'd1_morning_water',
+    text: "Good morning! I'm Mr. Basil, just planted in my new pot. Could you lightly moisten my soil with a bit of water? Since I'm still a seed, I don't need any nutrients yet.",
+    requireNightClearAfter: false
   },
   {
-    stage: 1,
+    trialId: 2,
+    day: 1,
+    timeOfDay: 'afternoon',
+    growthStage: 0,
+    stageLabel: 'Day 1 — Seed',
+    learningObjective: 'Gentle warmth & light support sprouting',
+    required: { water: 0, light: 1, nutrients: 0 },
+    promptId: 'd1_afternoon_light',
+    text: 'The afternoon is here, and a little gentle light right now will help my seed warm up and wake up inside the soil.',
+    requireNightClearAfter: true
+  },
+
+  // --- DAY 2: SPROUT (2 moments -> Daily Total: 1W, 2L · 0 Nutrients) ---
+  {
+    trialId: 3,
     day: 2,
-    name: 'Sprouting',
-    visualLabel: 'A small sprout',
-    subtitle: 'First tender sprout emerging'
+    timeOfDay: 'morning',
+    growthStage: 1,
+    stageLabel: 'Day 2 — Sprout',
+    learningObjective: 'Morning watering prevents overnight root rot',
+    required: { water: 1, light: 0, nutrients: 0 },
+    promptId: 'd2_morning_water',
+    text: 'Look, I sprouted! A single light drink of water this morning will keep my baby roots fresh without leaving the soil soggy overnight.',
+    requireNightClearAfter: false
   },
   {
-    stage: 2,
+    trialId: 4,
+    day: 2,
+    timeOfDay: 'afternoon',
+    growthStage: 1,
+    stageLabel: 'Day 2 — Sprout',
+    learningObjective: 'Newly sprouted basil needs 6–8h bright direct light',
+    required: { water: 0, light: 2, nutrients: 0 },
+    promptId: 'd2_afternoon_light',
+    text: 'Now that my sprout is out, I need a double boost of bright light this afternoon so my stem grows sturdy instead of stretching tall and weak.',
+    requireNightClearAfter: true
+  },
+
+  // --- DAY 3: LEAFY (3 moments -> Daily Total: 2W, 1L, 1N · First light feeding!) ---
+  {
+    trialId: 5,
     day: 3,
-    name: 'Leafy',
-    visualLabel: 'A few young leaves',
-    subtitle: 'Fresh cupped young basil leaves'
+    timeOfDay: 'morning',
+    growthStage: 2,
+    stageLabel: 'Day 3 — Leafy',
+    learningObjective: 'Start light nutrients only after true leaves appear',
+    required: { water: 1, light: 0, nutrients: 1 },
+    promptId: 'd3_morning_water_nutrients',
+    text: "My first true leaves are opening! Along with a gentle morning drink of water, I'm finally ready for a light touch of nutrients to support my new growth.",
+    requireNightClearAfter: false
   },
   {
-    stage: 3,
+    trialId: 6,
+    day: 3,
+    timeOfDay: 'afternoon',
+    growthStage: 2,
+    stageLabel: 'Day 3 — Leafy',
+    learningObjective: 'Light powers photosynthesis & leaf expansion',
+    required: { water: 0, light: 1, nutrients: 0 },
+    promptId: 'd3_afternoon_light',
+    text: 'Some bright afternoon light right now will help me turn those fresh nutrients into rich, healthy green leaves.',
+    requireNightClearAfter: false
+  },
+  {
+    trialId: 7,
+    day: 3,
+    timeOfDay: 'evening',
+    growthStage: 2,
+    stageLabel: 'Day 3 — Leafy',
+    learningObjective: 'More leaves = faster drying; water soil base, not leaves',
+    required: { water: 1, light: 0, nutrients: 0 },
+    promptId: 'd3_evening_water',
+    text: 'Growing new leaves makes me drink faster—my top soil feels dry again, so a little more water at my roots will keep me comfortable before night.',
+    requireNightClearAfter: true
+  },
+
+  // --- DAY 4: BUSHY (2 combo moments -> Daily Total: 2W, 2L · Skip nutrients today!) ---
+  {
+    trialId: 8,
     day: 4,
-    name: 'Bushy',
-    visualLabel: 'Several developed leaves',
-    subtitle: 'Full branching basil stems'
+    timeOfDay: 'morning',
+    growthStage: 3,
+    stageLabel: 'Day 4 — Bushy',
+    learningObjective: 'Daily morning routine (hydration + sun)',
+    required: { water: 1, light: 1, nutrients: 0 },
+    promptId: 'd4_morning_water_light',
+    text: "I'm getting bushy now! To kick off the morning, I need some fresh water for my roots and a bit of bright light on my leaves.",
+    requireNightClearAfter: false
   },
   {
-    stage: 4,
+    trialId: 9,
+    day: 4,
+    timeOfDay: 'afternoon',
+    growthStage: 3,
+    stageLabel: 'Day 4 — Bushy',
+    learningObjective: "High transpiration in bushy basil; don't fertilize daily",
+    required: { water: 1, light: 1, nutrients: 0 },
+    promptId: 'd4_afternoon_light_water',
+    text: "It's a warm afternoon—my wide canopy is working hard and needs another helping of light and water, though my soil still has plenty of nutrients for today.",
+    requireNightClearAfter: true
+  },
+
+  // --- DAY 5: MATURE (2 moments -> Daily Total: 1W, 1L, 1N · Harvest ready!) ---
+  {
+    trialId: 10,
     day: 5,
-    name: 'Mature',
-    visualLabel: 'A fully grown, leafy basil plant',
-    subtitle: 'Thriving harvest-ready basil'
+    timeOfDay: 'morning',
+    growthStage: 4,
+    stageLabel: 'Day 5 — Mature',
+    learningObjective: 'Periodic mild nutrients sustain mature potted basil',
+    required: { water: 1, light: 0, nutrients: 1 },
+    promptId: 'd5_morning_water_nutrients',
+    text: 'Look how full I have grown! Potted basil thrives on occasional feeding, so fresh morning water together with a gentle dose of nutrients will keep my leaves lush.',
+    requireNightClearAfter: false
+  },
+  {
+    trialId: 11,
+    day: 5,
+    timeOfDay: 'afternoon',
+    growthStage: 4,
+    stageLabel: 'Day 5 — Mature',
+    learningObjective: "Daily sun boosts basil's essential oils & flavor",
+    required: { water: 0, light: 1, nutrients: 0 },
+    promptId: 'd5_afternoon_light',
+    text: 'One more dose of bright afternoon light will fill my mature leaves with rich sweet aroma, ready for harvest.',
+    requireNightClearAfter: false
   }
 ];
 
-export const NIGHT_CLEAR_PROMPT = 'Nighttime! Please remove all cubes from the box so I can grow overnight.';
-
-export const FINAL_PROMPT =
-  "We've reached the end of our growing journey! Thank you for taking care of me. Remember, healthy plants need the right balance of water, light, and nutrients. More isn't always better!";
-
-export const WRONG_FEEDBACK_PROMPTS = {
-  water: 'Oops, I do not need extra water right now! Please remove that water cube.',
-  light: 'Oops, I have enough light right now! Please remove that light cube.',
-  nutrients: 'Oops, I do not need extra nutrients right now! Please remove that nutrient cube.'
-};
-
 export const SCENARIOS = {
-  /**
-   * Main 5-Day Study Script (Verbatim from Group 12 Google Doc Tab 2)
-   * Total cubes across 5 days: 13 cubes (6 Water, 4 Light, 3 Nutrients) — loads: 4, 1, 2, 3, 3.
-   */
   study_5day_main: {
     id: 'study_5day_main',
-    name: '5-Day Main Study (Tab 2 Script · 13 Cubes)',
+    name: '5-Day Full Study (Natural Anti-Skim Prompts · 11 Prompts / 15 Cubes)',
     description:
-      'Official Group 12 5-day multi-cube recipe script (Day 1 Seed → Day 5 Mature). Healthy stage visuals only; no deficiency spoilers.',
+      'Realistic basil care across 5 days × Morning/Afternoon/Evening (2-2-3-2-2 events; 7 Water, 6 Light, 2 Nutrients) with natural integrated wording & calm voice growth arc.',
     totalDays: 5,
-    days: [
-      {
-        trialId: 1,
-        day: 1,
-        timeOfDay: 'morning',
-        growthStage: 0,
-        stageLabel: 'Day 1 — Seedling',
-        learningObjective: 'Soil preparation',
-        required: { water: 2, light: 0, nutrients: 2 },
-        promptId: 'main_d1_seedling',
-        text: "Good morning! I'm Mr. Basil, and this is my new home! I need nutrient-rich soil for my roots and enough water to keep the soil moist. Please give me two nutrient cubes and two water cubes.",
-        requireNightClearAfter: true
-      },
-      {
-        trialId: 2,
-        day: 2,
-        timeOfDay: 'morning',
-        growthStage: 1,
-        stageLabel: 'Day 2 — Sprouting',
-        learningObjective: 'Watering frequency and amount',
-        required: { water: 1, light: 0, nutrients: 0 },
-        promptId: 'main_d2_sprouting',
-        text: "Look! I'm starting to grow! My soil is a little dry this morning, but too much water can harm my roots. Please give me one water cube.",
-        requireNightClearAfter: true
-      },
-      {
-        trialId: 3,
-        day: 3,
-        timeOfDay: 'afternoon',
-        growthStage: 2,
-        stageLabel: 'Day 3 — Leafy',
-        learningObjective: 'Supplemental lighting',
-        required: { water: 0, light: 2, nutrients: 0 },
-        promptId: 'main_d3_leafy',
-        text: "Look at my new leaves! My soil is still moist, but I haven't received enough light today. Light helps me produce energy and grow healthy leaves. Please give me two light cubes.",
-        requireNightClearAfter: true
-      },
-      {
-        trialId: 4,
-        day: 4,
-        timeOfDay: 'afternoon',
-        growthStage: 3,
-        stageLabel: 'Day 4 — Bushy',
-        learningObjective: 'Resource balance',
-        required: { water: 2, light: 1, nutrients: 0 },
-        promptId: 'main_d4_bushy',
-        text: "I'm getting bigger! My soil has become quite dry, and I could use some extra light. Please give me two water cubes and one light cube. I still have enough nutrients.",
-        requireNightClearAfter: true
-      },
-      {
-        trialId: 5,
-        day: 5,
-        timeOfDay: 'morning',
-        growthStage: 4,
-        stageLabel: 'Day 5 — Mature',
-        learningObjective: 'Daily plant-care routine',
-        required: { water: 1, light: 1, nutrients: 1 },
-        promptId: 'main_d5_mature',
-        text: "Look how much I've grown! My soil is slightly dry, I need a little extra light, and my nutrients are running low. Please give me one cube of each resource.",
-        requireNightClearAfter: false
-      }
-    ],
+    days: FULL_5DAY_STEPS,
     finale: {
       day: 5,
-      timeOfDay: 'afternoon',
+      timeOfDay: 'evening',
       growthStage: 4,
-      text: FINAL_PROMPT
+      promptId: FINAL_PROMPT.promptId,
+      text: FINAL_PROMPT.text
     }
   },
 
-  /**
-   * Optional Parallel Isomorphic Set B (Exact same {4, 1, 2, 3, 3} = 13 cube difficulty loads!)
-   * Available if the group decides to run 2x2 Latin-square counterbalancing to avoid memorization carryover.
-   */
-  study_5day_setB: {
-    id: 'study_5day_setB',
-    name: '5-Day Study — Optional Parallel Set B (Isomorphic · 13 Cubes)',
-    description:
-      'Exact same difficulty load (4, 1, 2, 3, 3 cubes = 13 total) and similar word length as Main Script, with varied resource combinations.',
-    totalDays: 5,
-    days: [
-      {
-        trialId: 1,
-        day: 1,
-        timeOfDay: 'morning',
-        growthStage: 0,
-        stageLabel: 'Day 1 — Seedling',
-        learningObjective: 'Soil & warmth preparation',
-        required: { water: 2, light: 2, nutrients: 0 },
-        promptId: 'setB_d1_seedling',
-        text: "Good morning! I'm Mr. Basil, starting in my new pot! I need moist soil to wake up and bright warmth to sprout. Please give me two water cubes and two light cubes.",
-        requireNightClearAfter: true
-      },
-      {
-        trialId: 2,
-        day: 2,
-        timeOfDay: 'morning',
-        growthStage: 1,
-        stageLabel: 'Day 2 — Sprouting',
-        learningObjective: 'Gentle early feeding',
-        required: { water: 0, light: 0, nutrients: 1 },
-        promptId: 'setB_d2_sprouting',
-        text: "Look! My tiny sprout is here! My soil moisture and light are good, and a tiny nutrient boost will help my roots. Please give me one nutrient cube.",
-        requireNightClearAfter: true
-      },
-      {
-        trialId: 3,
-        day: 3,
-        timeOfDay: 'afternoon',
-        growthStage: 2,
-        stageLabel: 'Day 3 — Leafy',
-        learningObjective: 'Consistent hydration for new leaves',
-        required: { water: 2, light: 0, nutrients: 0 },
-        promptId: 'setB_d3_leafy',
-        text: "Look at my fresh young leaves! I have plenty of light today, but my soil dried out quickly while growing. Please give me two water cubes.",
-        requireNightClearAfter: true
-      },
-      {
-        trialId: 4,
-        day: 4,
-        timeOfDay: 'afternoon',
-        growthStage: 3,
-        stageLabel: 'Day 4 — Bushy',
-        learningObjective: 'Balancing light and nutrients',
-        required: { water: 0, light: 2, nutrients: 1 },
-        promptId: 'setB_d4_bushy',
-        text: "I'm getting much bushier! My soil is still nicely damp, so I need bright light and a gentle soil boost. Please give me two light cubes and one nutrient cube.",
-        requireNightClearAfter: true
-      },
-      {
-        trialId: 5,
-        day: 5,
-        timeOfDay: 'morning',
-        growthStage: 4,
-        stageLabel: 'Day 5 — Mature',
-        learningObjective: 'Daily plant-care routine',
-        required: { water: 1, light: 1, nutrients: 1 },
-        promptId: 'setB_d5_mature',
-        text: "Look how lush I've become! To keep my mature leaves thriving, I need a balanced mix today. Please give me one cube of each resource.",
-        requireNightClearAfter: false
-      }
-    ],
-    finale: {
-      day: 5,
-      timeOfDay: 'afternoon',
-      growthStage: 4,
-      text: FINAL_PROMPT
-    }
-  },
-
-  /**
-   * 2-Day Quick MVP (~1.5 min, uses exact Day 1 & Day 2 from Tab 2!)
-   */
   mvp_2day: {
     id: 'mvp_2day',
-    name: '2-Day Quick MVP (Day 1 + Day 2 · 5 Cubes)',
-    description: 'Fast integration test using Day 1 (2 Nutrients + 2 Water) → Night Clear → Day 2 (1 Water).',
+    name: '2-Day Quick MVP (Day 1 Seed + Day 2 Sprout · 4 Prompts / 5 Cubes)',
+    description:
+      'Fast ~2 min demo using Day 1 (Morning Water → Afternoon Light → Night Clear) & Day 2 (Morning Water → Afternoon Double Light).',
     totalDays: 2,
     days: [
-      {
-        trialId: 1,
-        day: 1,
-        timeOfDay: 'morning',
-        growthStage: 0,
-        stageLabel: 'Day 1 — Seedling',
-        learningObjective: 'Soil preparation',
-        required: { water: 2, light: 0, nutrients: 2 },
-        promptId: 'main_d1_seedling',
-        text: "Good morning! I'm Mr. Basil, and this is my new home! I need nutrient-rich soil for my roots and enough water to keep the soil moist. Please give me two nutrient cubes and two water cubes.",
-        requireNightClearAfter: true
-      },
-      {
-        trialId: 2,
-        day: 2,
-        timeOfDay: 'morning',
-        growthStage: 1,
-        stageLabel: 'Day 2 — Sprouting',
-        learningObjective: 'Watering frequency and amount',
-        required: { water: 1, light: 0, nutrients: 0 },
-        promptId: 'main_d2_sprouting',
-        text: "Look! I'm starting to grow! My soil is a little dry this morning, but too much water can harm my roots. Please give me one water cube.",
-        requireNightClearAfter: false
-      }
+      FULL_5DAY_STEPS[0],
+      FULL_5DAY_STEPS[1],
+      FULL_5DAY_STEPS[2],
+      { ...FULL_5DAY_STEPS[3], requireNightClearAfter: false }
     ],
     finale: {
       day: 2,
-      timeOfDay: 'afternoon',
+      timeOfDay: 'evening',
       growthStage: 2,
-      text: FINAL_PROMPT
+      promptId: FINAL_PROMPT.promptId,
+      text: FINAL_PROMPT.text
     }
   }
 };

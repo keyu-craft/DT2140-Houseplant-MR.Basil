@@ -130,44 +130,60 @@ function createClayBumpTexture() {
 }
 
 /**
- * Builds a plump, volumetric 3D hand-pinched clay basil leaf (closed pillow mesh, NOT paper-thin!)
- * Features rounded thick rim, gentle sweet-basil cupped top, and a soft sculpted center crease.
+ * Builds an authentic, realistic Genovese Sweet Basil (Ocimum basilicum) leaf in handcrafted clay style:
+ * - Signature convex spoon-domed / cupped silhouette (classic Italian sweet basil)
+ * - Soft quilted pillow puffs between sculpted lateral veins & central midrib groove
+ * - Gently pointed teardrop apex & subtly wavy organic margin
+ * - Closed volumetric clay thickness (not paper-thin!)
  */
 function createClayBasilLeafGeometry() {
   const geo = new THREE.BufferGeometry();
-  const segU = 14; // around circumference (closed ring: top + bottom)
-  const segV = 12; // base -> tip
+  const segU = 18; // smooth circumference around volumetric leaf cross-section
+  const segV = 16; // base -> pointed sweet-basil tip
   const positions = [];
   const uvs = [];
   const indices = [];
 
   for (let iv = 0; iv <= segV; iv++) {
-    const v = iv / segV; // 0 = base, 1 = rounded tip
-    // Plump teardrop silhouette with rounded chubby tip
-    const widthEnv = Math.sin(Math.pow(v, 0.68) * Math.PI);
-    const halfWidth = widthEnv * 0.54;
-    // Plump clay thickness envelope (thickest in middle, soft rounded edges)
-    const thickness = Math.sin(Math.pow(v, 0.72) * Math.PI) * 0.145;
-    const zPos = v * 1.02;
-    // Gentle organic downward arch along the leaf
-    const spineY = Math.sin(v * Math.PI) * 0.11 - v * v * 0.05;
+    const v = iv / segV; // 0 = petiole base, 1 = pointed tip
+    // Broad ovate-elliptic Genovese sweet basil outline (widest around v=0.45, tapered pointed tip)
+    const widthEnv = Math.sin(Math.pow(v, 0.78) * Math.PI) * (1 - 0.14 * v);
+    const halfWidth = widthEnv * 0.56;
+    // Soft volumetric polymer-clay thickness
+    const thickness = Math.sin(Math.pow(v, 0.75) * Math.PI) * 0.088;
+    const zPos = v * 1.08;
+
+    // Signature sweet-basil convex dome arch along length (rises up in middle, gently dips at tip)
+    const spineDomeY = Math.sin(v * Math.PI) * 0.17 - Math.pow(v, 2.2) * 0.08;
 
     for (let iu = 0; iu <= segU; iu++) {
       const u = iu / segU;
-      const theta = u * Math.PI * 2; // 0..2PI wraps cross-section cleanly
-      const cosT = Math.cos(theta); // -1..1 across leaf width
-      const sinT = Math.sin(theta); // +1 top surface, -1 bottom surface
+      const theta = u * Math.PI * 2;
+      const cosT = Math.cos(theta); // -1..1 across width
+      const sinT = Math.sin(theta); // +1 top surface, -1 underside
 
       const x = cosT * halfWidth;
+      const absC = Math.abs(cosT);
 
-      // Soft cupped sweet-basil cross-section + tiny hand-pressed center vein crease on top
-      const edgeCurve = -cosT * cosT * 0.085 * widthEnv;
-      const centerCrease =
-        sinT > 0 ? -Math.exp(-cosT * cosT * 10) * 0.032 * widthEnv * sinT : 0;
+      // Iconic Genovese sweet-basil downward-curling spoon/cup edges (convex dome across width)
+      const spoonCurlY = -Math.pow(absC, 1.85) * 0.18 * widthEnv;
 
-      // Smooth pillow bulge (slightly flatter bottom, fuller puffier top)
-      const puff = sinT >= 0 ? Math.pow(sinT, 0.8) * thickness : -Math.pow(-sinT, 0.85) * thickness * 0.82;
-      const y = spineY + edgeCurve + puff + centerCrease;
+      // Subtle sculpted central midrib groove + soft lateral vein quilting puffs on top surface
+      const midribGroove =
+        sinT > 0 ? -Math.exp(-cosT * cosT * 22) * 0.036 * widthEnv * sinT : 0;
+      const veinWave =
+        sinT > 0
+          ? Math.sin((v * 5.2 - absC * 1.4) * Math.PI) * 0.016 * widthEnv * (1 - absC * 0.5) * sinT
+          : 0;
+
+      // Subtle organic wavy edge along margin
+      const edgeRipple = Math.sin(v * Math.PI * 4) * 0.012 * absC * widthEnv;
+
+      // Smooth clay pillow volume
+      const puff =
+        sinT >= 0 ? Math.pow(sinT, 0.85) * thickness : -Math.pow(-sinT, 0.85) * thickness * 0.78;
+
+      const y = spineDomeY + spoonCurlY + midribGroove + veinWave + edgeRipple + puff;
 
       positions.push(x, y, zPos);
       uvs.push(u, v);
@@ -188,6 +204,17 @@ function createClayBasilLeafGeometry() {
   geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
+ * Builds a cute round-kidney baby cotyledon leaf for Day 2 Sprout stage
+ */
+function createCotyledonGeometry() {
+  const geo = new THREE.SphereGeometry(0.32, 16, 14);
+  geo.scale(1.15, 0.28, 0.92);
+  geo.translate(0, 0, 0.24);
   geo.computeVertexNormals();
   return geo;
 }
@@ -614,17 +641,17 @@ export class BasilScene {
     this.heroGroup.add(this.plantRoot);
 
     this.leafGeometry = createClayBasilLeafGeometry();
-    this.petioleGeo = new THREE.CapsuleGeometry(0.026, 0.11, 6, 10);
+    this.cotyledonGeometry = createCotyledonGeometry();
+    this.petioleGeo = new THREE.CapsuleGeometry(0.022, 0.12, 6, 10);
 
-    // Soft pastel-vibrant polymer clay greens
-    this.healthyLeafColor = new THREE.Color('#47AD58');
-    this.youngLeafColor = new THREE.Color('#74C968');
+    // Authentic Genovese Sweet Basil clay palette (deep emerald mature -> bright fresh mid -> lime apex shoots)
+    this.matureLeafColor = new THREE.Color('#2C8C3D');
+    this.healthyLeafColor = new THREE.Color('#3EA44B');
+    this.youngLeafColor = new THREE.Color('#74C95E');
     this.thirstyLeafColor = new THREE.Color('#6F875B');
     this.yellowLeafColor = new THREE.Color('#E3CF5B');
 
-    this.stemMat = this.makeClayMaterial('#5EB052', { roughness: 0.84, bumpScale: 0.016, sheen: 0.24 });
-    this.flowerBudMat = this.makeClayMaterial('#FFF7E4', { roughness: 0.85, bumpScale: 0.012, sheen: 0.3 });
-    this.flowerCenterMat = this.makeClayMaterial('#F5CE62', { roughness: 0.82, bumpScale: 0.012 });
+    this.stemMat = this.makeClayMaterial('#6CB858', { roughness: 0.84, bumpScale: 0.015, sheen: 0.22 });
 
     this.leafPivots = [];
     this.stageContainer = new THREE.Group();
@@ -632,7 +659,7 @@ export class BasilScene {
   }
 
   /**
-   * Procedurally sculpts chubby clay Mr. Basil for stage 0..4
+   * Procedurally sculpts realistic Genovese Sweet Basil in handcrafted matte clay (Stage 0..4, NO flowers!)
    */
   applyGrowthStage(stage, animateBounce = true) {
     if (this.currentStage === stage) return;
@@ -644,15 +671,14 @@ export class BasilScene {
     }
     this.leafPivots = [];
 
-    // Builds an organic gently curved hand-rolled clay stem + cute rounded tip/joint bulb
-    const addClayStem = (parent, height, radius, pos, rotZ = 0, rotX = 0, curveBend = 0.04) => {
+    const addClayStem = (parent, height, radius, pos, rotZ = 0, rotX = 0, curveBend = 0.035) => {
       const g = new THREE.Group();
       g.position.copy(pos);
       g.rotation.set(rotX, 0, rotZ);
 
       const curve = new THREE.CatmullRomCurve3([
         new THREE.Vector3(0, 0, 0),
-        new THREE.Vector3(curveBend, height * 0.52, curveBend * 0.5),
+        new THREE.Vector3(curveBend, height * 0.5, curveBend * 0.45),
         new THREE.Vector3(0, height, 0)
       ]);
       const mesh = new THREE.Mesh(
@@ -663,42 +689,51 @@ export class BasilScene {
       mesh.receiveShadow = true;
       g.add(mesh);
 
-      // Soft rounded clay end-cap dome
-      const cap = new THREE.Mesh(new THREE.SphereGeometry(radius * 0.98, 12, 12), this.stemMat);
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(radius * 0.92, 10, 10), this.stemMat);
       cap.position.y = height;
       g.add(cap);
-
-      // Plump clay joint collar at base
-      const joint = new THREE.Mesh(new THREE.SphereGeometry(radius * 1.18, 12, 12), this.stemMat);
-      g.add(joint);
 
       parent.add(g);
       return g;
     };
 
-    const addClayLeafPair = (parent, y, scale, yawOffset, tiltX, isLower = false, isYoung = false) => {
+    // Adds an opposite decussate pair of sculpted Genovese sweet-basil leaves (with clay petiole)
+    const addBasilLeafPair = (
+      parent,
+      y,
+      scale,
+      yawOffset,
+      tiltX,
+      { isLower = false, tone = 'mid', useCotyledon = false } = {}
+    ) => {
       for (let side = 0; side < 2; side++) {
         const pivot = new THREE.Group();
         pivot.position.set(0, y, 0);
         pivot.rotation.y = yawOffset + side * Math.PI;
 
-        const baseColor = isYoung ? this.youngLeafColor.clone() : this.healthyLeafColor.clone();
-        const mat = this.makeClayMaterial('#47AD58', { roughness: 0.82, bumpScale: 0.015, sheen: 0.28 });
+        const baseColor =
+          tone === 'young'
+            ? this.youngLeafColor.clone()
+            : tone === 'mature'
+              ? this.matureLeafColor.clone()
+              : this.healthyLeafColor.clone();
+
+        const mat = this.makeClayMaterial('#3EA44B', { roughness: 0.78, bumpScale: 0.014, sheen: 0.30 });
         mat.color.copy(baseColor);
 
         const leafHolder = new THREE.Group();
         leafHolder.rotation.x = tiltX;
 
-        // Cute tiny clay petiole connecting leaf to stem
         const petiole = new THREE.Mesh(this.petioleGeo, this.stemMat);
         petiole.rotation.x = Math.PI / 2;
-        petiole.position.set(0, 0, 0.06);
-        petiole.scale.setScalar(Math.max(0.65, scale));
+        petiole.position.set(0, 0, 0.055);
+        petiole.scale.setScalar(Math.max(0.6, scale * 0.85));
         leafHolder.add(petiole);
 
-        const leafMesh = new THREE.Mesh(this.leafGeometry, mat);
-        leafMesh.position.set(0, 0, 0.08 * Math.max(0.7, scale));
-        leafMesh.scale.set(scale * 1.04, scale * 1.12, scale * 1.02);
+        const geo = useCotyledon ? this.cotyledonGeometry : this.leafGeometry;
+        const leafMesh = new THREE.Mesh(geo, mat);
+        leafMesh.position.set(0, 0, 0.075 * Math.max(0.65, scale));
+        leafMesh.scale.set(scale, scale * 1.05, scale);
         leafMesh.castShadow = true;
         leafMesh.receiveShadow = true;
         leafHolder.add(leafMesh);
@@ -716,85 +751,96 @@ export class BasilScene {
       }
     };
 
+    // Adds a signature compact crown rosette of tiny emerging tender basil leaves at any stem apex
+    const addCrownBud = (parent, y, scale = 0.28, yaw = 0) => {
+      addBasilLeafPair(parent, y, scale, yaw, -0.58, { tone: 'young' });
+      addBasilLeafPair(parent, y + 0.03, scale * 0.68, yaw + Math.PI / 2, -0.78, { tone: 'young' });
+    };
+
     if (stage === 0) {
-      // Day 1: Seedling — A plump handcrafted clay basil seed peeking out of the fresh soil!
-      const seedMat = this.makeClayMaterial('#6B4A35', { roughness: 0.78, bumpScale: 0.018, sheen: 0.25 });
-      const seedBody = new THREE.Mesh(new THREE.SphereGeometry(0.16, 18, 16), seedMat);
-      seedBody.scale.set(0.82, 1.25, 0.75);
-      seedBody.position.set(0, 0.10, 0);
-      seedBody.rotation.z = 0.14;
+      // Day 1 — Seed: authentic dark oval clay basil seed nestled in potting soil with a tiny fresh sprout tip
+      const seedMat = this.makeClayMaterial('#5B3F2E', { roughness: 0.80, bumpScale: 0.018, sheen: 0.22 });
+      const seedBody = new THREE.Mesh(new THREE.SphereGeometry(0.145, 18, 16), seedMat);
+      seedBody.scale.set(0.76, 1.28, 0.72);
+      seedBody.position.set(0, 0.09, 0);
+      seedBody.rotation.z = 0.16;
       seedBody.castShadow = true;
       seedBody.receiveShadow = true;
       this.stageContainer.add(seedBody);
 
-      // Tiny bright green micro-tip just starting to crack through the top of the clay seed
-      const tipMat = this.makeClayMaterial('#88D96C', { roughness: 0.82, bumpScale: 0.012 });
-      const tinyTip = new THREE.Mesh(new THREE.CapsuleGeometry(0.036, 0.06, 6, 10), tipMat);
-      tinyTip.position.set(0.03, 0.27, 0);
+      const tipMat = this.makeClayMaterial('#82D462', { roughness: 0.82, bumpScale: 0.012 });
+      const tinyTip = new THREE.Mesh(new THREE.CapsuleGeometry(0.032, 0.055, 6, 10), tipMat);
+      tinyTip.position.set(0.025, 0.24, 0);
       tinyTip.rotation.z = -0.22;
       tinyTip.castShadow = true;
       this.stageContainer.add(tinyTip);
     } else if (stage === 1) {
-      // Day 2: Sprouting — A cute small clay sprout with 2 tender baby leaves
-      const main = addClayStem(this.stageContainer, 0.56, 0.052, new THREE.Vector3(0, 0, 0), 0, 0, 0.03);
-      addClayLeafPair(main, 0.50, 0.50, 0.35, -0.22, true, true);
+      // Day 2 — Sprout: tender pale-green stem + 2 classic round-kidney cotyledons + tiny emerging bud
+      const main = addClayStem(this.stageContainer, 0.52, 0.038, new THREE.Vector3(0, 0, 0), 0, 0, 0.025);
+      addBasilLeafPair(main, 0.48, 0.82, 0.3, -0.10, { isLower: true, tone: 'young', useCotyledon: true });
+      addCrownBud(main, 0.51, 0.18, 1.1);
     } else if (stage === 2) {
-      // Day 3: Leafy — A few young cupped basil leaves (2 opposite decussate pairs)
-      const main = addClayStem(this.stageContainer, 1.02, 0.062, new THREE.Vector3(0, 0, 0), 0, 0, 0.04);
-      addClayLeafPair(main, 0.44, 0.64, 0.2, -0.14, true, false);
-      addClayLeafPair(main, 0.90, 0.54, Math.PI / 2 + 0.2, -0.30, false, true);
+      // Day 3 — Leafy: first authentic cupped Genovese true basil leaves (decussate cross pairs!)
+      const main = addClayStem(this.stageContainer, 0.94, 0.048, new THREE.Vector3(0, 0, 0), 0, 0, 0.03);
+      // Small lingering bottom cotyledons
+      addBasilLeafPair(main, 0.28, 0.65, 0.1, 0.08, { isLower: true, tone: 'mid', useCotyledon: true });
+      // First & second true Genovese cupped leaf pairs (90° offset!)
+      addBasilLeafPair(main, 0.54, 0.64, Math.PI / 2 + 0.1, -0.14, { isLower: true, tone: 'mid' });
+      addBasilLeafPair(main, 0.82, 0.52, 0.15, -0.28, { tone: 'mid' });
+      addCrownBud(main, 0.92, 0.28, Math.PI / 2 + 0.15);
     } else if (stage === 3) {
-      // Day 4: Bushy — Several developed leaves with branching clay stems
-      const main = addClayStem(this.stageContainer, 1.38, 0.070, new THREE.Vector3(0, 0, 0), 0, 0, 0.04);
-      addClayLeafPair(main, 0.38, 0.72, 0.1, -0.1, true, false);
-      addClayLeafPair(main, 0.82, 0.68, Math.PI / 2 + 0.1, -0.2, false, false);
-      addClayLeafPair(main, 1.24, 0.52, 0.15, -0.34, false, true);
-
-      const brL = addClayStem(main, 0.58, 0.044, new THREE.Vector3(0, 0.44, 0), 0.54, 0.14, 0.03);
-      addClayLeafPair(brL, 0.48, 0.52, 0.5, -0.22, true, false);
-
-      const brR = addClayStem(main, 0.58, 0.044, new THREE.Vector3(0, 0.50, 0), -0.54, -0.12, -0.03);
-      addClayLeafPair(brR, 0.48, 0.52, 0.9, -0.22, true, false);
-    } else {
-      // Day 5: Mature — A fully grown, lush leafy clay basil plant + gentle blossom crown
-      const main = addClayStem(this.stageContainer, 1.76, 0.082, new THREE.Vector3(0, 0, 0), 0, 0, 0.04);
-      addClayLeafPair(main, 0.36, 0.80, 0.15, -0.06, true, false);
-      addClayLeafPair(main, 0.78, 0.78, Math.PI / 2 + 0.15, -0.14, true, false);
-      addClayLeafPair(main, 1.20, 0.70, 0.25, -0.22, false, false);
-      addClayLeafPair(main, 1.54, 0.56, Math.PI / 2 + 0.25, -0.32, false, true);
+      // Day 4 — Bushy: main stem + 4 branching axil shoots packed with cupped Genovese leaves
+      const main = addClayStem(this.stageContainer, 1.30, 0.056, new THREE.Vector3(0, 0, 0), 0, 0, 0.03);
+      addBasilLeafPair(main, 0.36, 0.72, 0.15, -0.06, { isLower: true, tone: 'mature' });
+      addBasilLeafPair(main, 0.74, 0.68, Math.PI / 2 + 0.15, -0.16, { isLower: true, tone: 'mid' });
+      addBasilLeafPair(main, 1.08, 0.56, 0.2, -0.26, { tone: 'mid' });
+      addCrownBud(main, 1.26, 0.32, Math.PI / 2 + 0.2);
 
       const branches = [
-        { y: 0.38, h: 0.84, rz: 0.58, rx: 0.2, yaw: 0.3 },
-        { y: 0.42, h: 0.86, rz: -0.58, rx: -0.18, yaw: 1.1 },
-        { y: 0.68, h: 0.74, rz: 0.2, rx: 0.56, yaw: 1.9 },
-        { y: 0.72, h: 0.74, rz: -0.2, rx: -0.56, yaw: 0.8 }
+        { y: 0.36, h: 0.58, rz: 0.50, rx: 0.14, yaw: 0.4 },
+        { y: 0.40, h: 0.58, rz: -0.50, rx: -0.12, yaw: 1.2 },
+        { y: 0.64, h: 0.46, rz: 0.14, rx: 0.48, yaw: 2.1 },
+        { y: 0.68, h: 0.46, rz: -0.14, rx: -0.48, yaw: 0.8 }
       ];
       branches.forEach((b, idx) => {
-        const br = addClayStem(main, b.h, 0.05, new THREE.Vector3(0, b.y, 0), b.rz, b.rx, 0.03);
-        addClayLeafPair(br, b.h * 0.48, 0.60, b.yaw, -0.16, idx < 2, false);
-        addClayLeafPair(br, b.h * 0.88, 0.50, b.yaw + Math.PI / 2, -0.28, false, true);
+        const br = addClayStem(main, b.h, 0.036, new THREE.Vector3(0, b.y, 0), b.rz, b.rx, 0.02);
+        addBasilLeafPair(br, b.h * 0.50, 0.52, b.yaw, -0.18, { isLower: idx < 2, tone: 'mid' });
+        addCrownBud(br, b.h * 0.94, 0.28, b.yaw + Math.PI / 2);
       });
+    } else {
+      // Day 5 — Mature Culinary Sweet Basil (NO FLOWERS! Lush multi-stem rounded kitchen basil mound!)
+      const stems = [
+        { x: 0, z: 0, h: 1.56, r: 0.060, rz: 0, rx: 0, yawBase: 0.15, scaleMul: 1.0 },
+        { x: -0.24, z: 0.14, h: 1.18, r: 0.044, rz: 0.28, rx: 0.16, yawBase: 0.9, scaleMul: 0.84 },
+        { x: 0.24, z: -0.12, h: 1.22, r: 0.044, rz: -0.26, rx: -0.14, yawBase: 1.7, scaleMul: 0.86 },
+        { x: -0.12, z: -0.22, h: 1.05, r: 0.040, rz: 0.16, rx: -0.28, yawBase: 2.4, scaleMul: 0.78 },
+        { x: 0.14, z: 0.22, h: 1.06, r: 0.040, rz: -0.14, rx: 0.28, yawBase: 0.4, scaleMul: 0.78 }
+      ];
 
-      const flowerGroup = new THREE.Group();
-      flowerGroup.position.set(0, 1.80, 0);
-      for (let tier = 0; tier < 2; tier++) {
-        for (let i = 0; i < 5; i++) {
-          const angle = (i / 5) * Math.PI * 2 + tier * 0.5;
-          const petal = new THREE.Mesh(new THREE.SphereGeometry(0.088 - tier * 0.014, 14, 14), this.flowerBudMat);
-          petal.scale.set(0.85, 1.18, 0.85);
-          petal.position.set(
-            Math.cos(angle) * (0.11 - tier * 0.025),
-            tier * 0.13,
-            Math.sin(angle) * (0.11 - tier * 0.025)
-          );
-          petal.castShadow = true;
-          flowerGroup.add(petal);
-        }
-      }
-      const pollenBall = new THREE.Mesh(new THREE.SphereGeometry(0.075, 14, 14), this.flowerCenterMat);
-      pollenBall.position.y = 0.22;
-      flowerGroup.add(pollenBall);
-      main.add(flowerGroup);
+      stems.forEach((s, idx) => {
+        const st = addClayStem(
+          this.stageContainer,
+          s.h,
+          s.r,
+          new THREE.Vector3(s.x, 0, s.z),
+          s.rz,
+          s.rx,
+          idx % 2 === 0 ? 0.03 : -0.03
+        );
+        // Layered decussate cupped sweet-basil leaves from rich emerald base -> vibrant mid -> bright tender crown
+        addBasilLeafPair(st, s.h * 0.26, 0.74 * s.scaleMul, s.yawBase, -0.02, {
+          isLower: true,
+          tone: 'mature'
+        });
+        addBasilLeafPair(st, s.h * 0.54, 0.68 * s.scaleMul, s.yawBase + Math.PI / 2, -0.14, {
+          isLower: true,
+          tone: 'mature'
+        });
+        addBasilLeafPair(st, s.h * 0.80, 0.56 * s.scaleMul, s.yawBase + 0.18, -0.26, {
+          tone: 'mid'
+        });
+        addCrownBud(st, s.h * 0.96, 0.34 * s.scaleMul, s.yawBase + Math.PI / 2);
+      });
     }
   }
 

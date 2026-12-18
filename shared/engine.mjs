@@ -10,7 +10,7 @@
 import {
   SCENARIOS,
   WRONG_FEEDBACK_PROMPTS,
-  NIGHT_CLEAR_PROMPT,
+  NIGHT_CLEAR_PROMPTS,
   MAX_CUBES_PER_RESOURCE,
   normalizeResource
 } from './scenarios.mjs';
@@ -97,7 +97,7 @@ export function activateDay(state, index) {
     };
     state.activePrompt = {
       trialId: 'finale',
-      promptId: `${sc.id}_finale`,
+      promptId: sc.finale.promptId || `${sc.id}_finale`,
       text: sc.finale.text,
       condition: state.condition,
       isFinale: true,
@@ -108,9 +108,13 @@ export function activateDay(state, index) {
   }
 
   const daySpec = sc.days[index];
+  const isNewDay = index === 0 || daySpec.day !== state.plant.day;
   state.status = 'active';
   state.dayIndex = index;
-  state.boxInventory = freshBoxInventory();
+  // Keep placed cubes on the transparent box across Morning -> Afternoon -> Evening of the SAME day!
+  if (isNewDay) {
+    state.boxInventory = freshBoxInventory();
+  }
   state.plant = {
     day: daySpec.day,
     totalDays: sc.totalDays,
@@ -126,6 +130,7 @@ export function activateDay(state, index) {
   state.activePrompt = {
     trialId: daySpec.trialId,
     day: daySpec.day,
+    timeOfDay: daySpec.timeOfDay,
     stageLabel: daySpec.stageLabel,
     promptId: daySpec.promptId,
     text: daySpec.text,
@@ -139,6 +144,7 @@ export function activateDay(state, index) {
   state.dayTiming = {
     trialId: daySpec.trialId,
     day: daySpec.day,
+    timeOfDay: daySpec.timeOfDay,
     stageLabel: daySpec.stageLabel,
     promptId: daySpec.promptId,
     requiredRecipe: formatRecipe(daySpec.required),
@@ -160,16 +166,17 @@ export function activateDay(state, index) {
 export function enterNightClear(state, nextIndex) {
   const sc = getScenario(state);
   const nextDaySpec = sc.days[nextIndex];
+  const nightPromptObj = NIGHT_CLEAR_PROMPTS[state.plant.day] || NIGHT_CLEAR_PROMPTS[1];
   state.status = 'awaiting_clear';
   state.pendingNextIndex = nextIndex;
   state.plant.timeOfDay = 'evening';
-  state.plant.isOvernight = true; // Shows starry night sky right away!
+  state.plant.isOvernight = true;
   state.plant.visualNeed = 'healthy';
 
   state.activePrompt = {
     trialId: `night_clear_d${state.plant.day}`,
-    promptId: `night_clear_d${state.plant.day}`,
-    text: NIGHT_CLEAR_PROMPT,
+    promptId: nightPromptObj.promptId,
+    text: nightPromptObj.text,
     condition: state.condition,
     isNightClear: true,
     isFinale: false,
@@ -233,13 +240,17 @@ export function processCubePlacement(state, rawResource, source = 'sensor', mark
 
   if (!isCorrectCube) {
     timing.wrongPlacements += 1;
-    const wrongText = WRONG_FEEDBACK_PROMPTS[resource] || 'Oops, try another resource cube!';
+    const wrongObj = WRONG_FEEDBACK_PROMPTS[resource] || {
+      promptId: null,
+      text: 'Oops, try another resource cube!'
+    };
     const fb = {
       trialId: daySpec.trialId,
       resource,
       isCorrect: false,
       sonification: 'wrong_gentle',
-      wrongPromptText: wrongText,
+      wrongPromptId: wrongObj.promptId,
+      wrongPromptText: wrongObj.text,
       condition: state.condition,
       leveledUp: false,
       nonce: now

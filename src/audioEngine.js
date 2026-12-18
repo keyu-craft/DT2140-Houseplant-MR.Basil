@@ -69,32 +69,34 @@ export class AudioEngine {
     this.stopSpeech();
     if (!text) return;
 
-    // 1) Try pre-recorded studio MP3 if present in public/audio/<promptId>.mp3
+    // 1) Try pre-generated Gemini 3.8 TTS studio audio in public/audio/<promptId>.(m4a|mp3|wav)
     if (promptId) {
-      try {
-        const url = `/audio/${promptId}.mp3`;
-        const head = await fetch(url, { method: 'HEAD' });
-        if (head.ok) {
-          const audio = new Audio(url);
-          this.currentAudio = audio;
-          audio.onplay = () => {
-            this.setSpeaking(true);
-            if (onStart) onStart();
-          };
-          audio.onended = () => {
-            this.setSpeaking(false);
-            this.currentAudio = null;
-            if (onEnd) onEnd();
-          };
-          audio.onerror = () => {
-            this.setSpeaking(false);
-            this.speakWithSynthesis(text, onStart, onEnd);
-          };
-          await audio.play();
-          return;
+      for (const ext of ['m4a', 'mp3', 'wav']) {
+        try {
+          const url = `/audio/${promptId}.${ext}`;
+          const head = await fetch(url, { method: 'HEAD' });
+          if (head.ok) {
+            const audio = new Audio(url);
+            this.currentAudio = audio;
+            audio.onplay = () => {
+              this.setSpeaking(true);
+              if (onStart) onStart();
+            };
+            audio.onended = () => {
+              this.setSpeaking(false);
+              this.currentAudio = null;
+              if (onEnd) onEnd();
+            };
+            audio.onerror = () => {
+              this.setSpeaking(false);
+              this.speakWithSynthesis(text, onStart, onEnd);
+            };
+            await audio.play();
+            return;
+          }
+        } catch {
+          // Try next extension
         }
-      } catch {
-        // Fall through to Web Speech API
       }
     }
 
