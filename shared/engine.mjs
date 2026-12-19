@@ -169,7 +169,10 @@ export function activateDay(state, index) {
 export function enterNightClear(state, nextIndex) {
   const sc = getScenario(state);
   const nextDaySpec = sc.days[nextIndex];
-  const nightPromptObj = NIGHT_CLEAR_PROMPTS[state.plant.day] || NIGHT_CLEAR_PROMPTS[1];
+  const nightPromptObj =
+    (sc.nightClearPrompts && sc.nightClearPrompts[state.plant.day]) ||
+    NIGHT_CLEAR_PROMPTS[state.plant.day] ||
+    NIGHT_CLEAR_PROMPTS[1];
   state.status = 'awaiting_clear';
   state.pendingNextIndex = nextIndex;
   state.plant.timeOfDay = 'evening';

@@ -142,24 +142,42 @@ async function synthesizeClip({ promptId, text, voice, style }) {
 async function main() {
   const clips = [];
 
-  for (const step of SCENARIOS.study_5day_main.days) {
-    let persona = 'baby';
-    let style = 'calm, warm, natural conversational tone, clear steady pacing, subtle friendliness, not theatrical or exaggerated';
-    if (step.day <= 2) {
-      persona = 'baby';
-      style =
-        'softly youthful, warm, calm and friendly conversational tone, clear steady everyday speech, gentle curiosity, not cartoonish or exaggerated';
-    } else if (step.day <= 4) {
-      persona = 'young';
-      style =
-        'warm, natural, friendly conversational tone, clear and steady museum-guide pacing, gentle pleasant warmth, no theatrical pitch swings';
-    } else {
-      persona = 'mature';
-      style =
-        'calm, warm, gently mature and natural conversational tone, steady clear pacing, reassuring and appreciative, not dramatic';
+  const addScenarioDays = (days) => {
+    for (const step of days) {
+      let persona = 'baby';
+      let style =
+        'calm, warm, natural conversational tone, clear steady pacing, subtle friendliness, not theatrical or exaggerated';
+      if (step.day <= 2) {
+        persona = 'baby';
+        style =
+          'softly youthful, warm, calm and friendly conversational tone, clear steady everyday speech, gentle curiosity, not cartoonish or exaggerated';
+      } else if (step.day <= 4) {
+        persona = 'young';
+        style =
+          'warm, natural, friendly conversational tone, clear and steady museum-guide pacing, gentle pleasant warmth, no theatrical pitch swings';
+      } else {
+        persona = 'mature';
+        style =
+          'calm, warm, gently mature and natural conversational tone, steady clear pacing, reassuring and appreciative, not dramatic';
+      }
+      clips.push({ promptId: step.promptId, text: step.text, voice: VOICES[persona], style });
     }
-    clips.push({ promptId: step.promptId, text: step.text, voice: VOICES[persona], style });
+  };
+
+  addScenarioDays(SCENARIOS.study_5day_main.days);
+  // Practice Day 1 Spoken clips + Practice Night Clear (Day 2 Practice is Written-only)
+  addScenarioDays(SCENARIOS.mvp_2day.days.filter((d) => d.conditionOverride === 'spoken'));
+  if (SCENARIOS.mvp_2day.nightClearPrompts?.[1]) {
+    const nc = SCENARIOS.mvp_2day.nightClearPrompts[1];
+    clips.push({
+      promptId: nc.promptId,
+      text: nc.text,
+      voice: VOICES.baby,
+      style: 'calm, soft, natural evening tone, clear and relaxed pacing, not exaggerated'
+    });
   }
+  // Parallel Set B 5-Day Study clips
+  addScenarioDays(SCENARIOS.study_5day_setB.days);
 
   for (const [dayStr, obj] of Object.entries(NIGHT_CLEAR_PROMPTS)) {
     const d = Number(dayStr);

@@ -123,6 +123,18 @@ function renderState(state) {
       : TIME_NICE[p.timeOfDay] || p.timeOfDay;
   metaEl.textContent = `Day ${p.day}/${p.totalDays} · ${timeLabel}`;
 
+  if (state.status === 'idle') {
+    showStandby(
+      '🌱 Welcome to Mr. Basil! Quick Tips Before We Start',
+      `<div style="text-align:left;max-width:680px;margin:14px auto 0;font-size:20px;line-height:1.65">
+        <div style="margin-bottom:8px">✅ <strong>Mistakes are welcome!</strong> We are testing the system, not you—if you place the wrong cube, just follow Mr. Basil's hint and try again.</div>
+        <div style="margin-bottom:8px">🧱 <strong>Place cubes one by one:</strong> Put one cube on the box and pause ~1 second for Mr. Basil's reaction before placing the next.</div>
+        <div style="margin-bottom:8px">🔊 <strong>Tap Replay anytime:</strong> In the voice version, tap <em>Replay</em> on the phone whenever you want to hear Mr. Basil again.</div>
+        <div>🌙 <strong>Clear all cubes at Night:</strong> When nighttime arrives, take all cubes off the box so Mr. Basil can grow overnight.</div>
+      </div>`
+    );
+    return;
+  }
   if (state.condition === 'spoken') {
     showStandby('🎙️ Audio Guidance Active', 'Spoken mode is running — listen to Mr. Basil on the phone display.');
     return;
@@ -131,13 +143,6 @@ function renderState(state) {
     showStandby(
       '🧪 Independent Transfer Check',
       'No text or voice prompts — observe Mr. Basil visually and choose the resource cube yourself.'
-    );
-    return;
-  }
-  if (state.status === 'idle') {
-    showStandby(
-      '📝 Ready for Written Condition',
-      'Waiting for the researcher to press <strong>Start Round</strong> in <code>/admin</code> (or open <code>/demo</code> for split preview).'
     );
     return;
   }
