@@ -1,3 +1,4 @@
+import QRCode from 'qrcode';
 import { SyncClient } from './syncClient.js';
 
 const pidInput = document.getElementById('inp-pid');
@@ -22,8 +23,85 @@ const btnCubeNutrients = document.getElementById('btn-cube-nutrients');
 const boxContents = document.getElementById('box-contents');
 const chkAutoCsv = document.getElementById('chk-auto-csv');
 const autoCsvBanner = document.getElementById('auto-csv-banner');
+const activeRoomCode = document.getElementById('active-room-code');
+const conflictBanner = document.getElementById('conflict-banner');
+const btnRoomRandom = document.getElementById('btn-room-random');
+const btnShowRoomQrs = document.getElementById('btn-show-room-qrs');
+const roomQrModal = document.getElementById('room-qr-modal');
+const roomQrHeading = document.getElementById('room-qr-heading');
+const roomQrGrid = document.getElementById('room-qr-grid');
+const btnCloseRoomQrs = document.getElementById('btn-close-room-qrs');
 
 const sync = new SyncClient({ isController: true });
+
+function updateRoomUi() {
+  if (activeRoomCode) activeRoomCode.textContent = sync.roomId;
+  document.querySelectorAll('.room-pill').forEach((btn) => {
+    const isActive = btn.dataset.room === sync.roomId;
+    btn.classList.toggle('btn-primary', isActive);
+    btn.classList.toggle('btn-outline', !isActive);
+  });
+}
+
+async function openRoomQrModal() {
+  if (!roomQrModal || !roomQrGrid) return;
+  const origin = window.location.origin;
+  const qs = `?room=${encodeURIComponent(sync.roomId)}`;
+  const items = [
+    { badge: '📱 Phone 1 · 3D Plant', cls: 'badge-blue', url: `${origin}/plant${qs}` },
+    { badge: '📷 Phone 2 · Box Camera', cls: 'badge-green', url: `${origin}/camera${qs}` },
+    { badge: '📺 Secondary · Written', cls: 'badge-amber', url: `${origin}/prompt${qs}` }
+  ];
+  roomQrHeading.textContent = `📱 Scan Device QRs · Room "${sync.roomId}"`;
+  roomQrGrid.innerHTML = '<div class="qr-card">Generating QRs…</div>';
+  roomQrModal.style.display = 'flex';
+
+  const qrs = await Promise.all(
+    items.map((it) => QRCode.toDataURL(it.url, { width: 220, margin: 1 }))
+  );
+  roomQrGrid.innerHTML = items
+    .map(
+      (it, i) => `
+      <div class="qr-card">
+        <div class="badge ${it.cls}">${it.badge}</div>
+        <img src="${qrs[i]}" alt="${it.badge}" style="width:170px;height:170px" />
+        <div style="font-size:11.5px;word-break:break-all"><code>${it.url}</code></div>
+      </div>`
+    )
+    .join('');
+}
+
+document.querySelectorAll('.room-pill').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    sync.switchRoom(btn.dataset.room);
+    if (conflictBanner) conflictBanner.style.display = 'none';
+    updateRoomUi();
+  });
+});
+
+btnRoomRandom?.addEventListener('click', () => {
+  const rand = `r_${Math.random().toString(36).slice(2, 6)}`;
+  sync.switchRoom(rand);
+  if (conflictBanner) conflictBanner.style.display = 'none';
+  updateRoomUi();
+  openRoomQrModal();
+});
+
+btnShowRoomQrs?.addEventListener('click', openRoomQrModal);
+btnCloseRoomQrs?.addEventListener('click', () => {
+  if (roomQrModal) roomQrModal.style.display = 'none';
+});
+roomQrModal?.addEventListener('click', (e) => {
+  if (e.target === roomQrModal) roomQrModal.style.display = 'none';
+});
+
+sync.on('conflict', ({ roomId }) => {
+  if (!conflictBanner) return;
+  conflictBanner.style.display = 'block';
+  conflictBanner.innerHTML = `⚠️ <strong>Conflict detected!</strong> Another <code>/admin</code> tab (or teammate) is active in room <code>${roomId}</code>. Close the other tab or click your own private room button above (e.g. <strong>Keyu / Siyi / Shri / Alessio</strong>) and re-scan Device QRs!`;
+});
+
+updateRoomUi();
 const AUTO_CSV_KEY = 'houseplant_auto_csv_sessions_v1';
 const autoDownloadedSessions = new Set(
   (() => {

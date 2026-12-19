@@ -17,14 +17,18 @@ const btnDim = document.getElementById('btn-dim');
 const sync = new SyncClient();
 let lastNonce = 0;
 let lastFeedbackNonce = 0;
+let lastAckedKey = '';
 
 btnDim.addEventListener('click', () => {
   bodyEl.classList.toggle('pure-dark');
   btnDim.textContent = bodyEl.classList.contains('pure-dark') ? '☀️ Show Standby' : '🌙 Dim Standby';
 });
 
-function sendOnsetAck(trialId) {
+function sendOnsetAck(trialId, nonce) {
   if (typeof trialId !== 'number') return;
+  const key = `${trialId}_${nonce}`;
+  if (key === lastAckedKey) return;
+  lastAckedKey = key;
   sync.post('/api/ack', { type: 'onset', trialId, clientRole: 'written_display' }).catch(() => {});
 }
 
@@ -88,7 +92,7 @@ function handlePromptEvent(prompt) {
 
   if (!prompt.isReplay && !prompt.isFinale) {
     requestAnimationFrame(() => {
-      requestAnimationFrame(() => sendOnsetAck(prompt.trialId));
+      requestAnimationFrame(() => sendOnsetAck(prompt.trialId, prompt.nonce));
     });
   }
 }
