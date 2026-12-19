@@ -68,11 +68,89 @@
           <div class="badge" style="margin-bottom: 10px; background: #efe9ff; color: #4c1d95">📋 Admin Protocol &amp; Surveys</div>
           <h2 style="font-size: 19px; margin-bottom: 6px">📋 Study Guide &amp; Participant QRs (/survey)</h2>
           <p style="font-size: 13.5px; color: var(--ink-muted); line-height: 1.5">
-            Step-by-step experimenter checklist (Steps 0–10), scannable Tally QR codes for all 4 forms (with full-screen
-            zoom), and exit interview questions.
+            Wizard-of-Oz step-by-step runbook (Steps 0–10), Welcoming Talk, scannable Tally QR codes for all 3 forms,
+            and merged 5-question exit interview.
           </p>
         </a>
       </div>
+
+      <!-- Live Consent Recording Check + Survey Links Hub -->
+      <section class="card" style="margin-bottom: 18px">
+        <div
+          style="
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 12px;
+          "
+        >
+          <div>
+            <h3 style="font-size: 17px; margin-bottom: 2px">📋 Surveys, Consent Check &amp; Data Downloads (Tally.so)</h3>
+            <p style="font-size: 13px; color: var(--ink-muted)">
+              Check video/YouTube recording permission immediately after Informed Consent, or open forms to edit / export CSV.
+            </p>
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap">
+            <button id="btn-refresh-tally" class="btn btn-primary" type="button" style="font-size: 12.5px; padding: 7px 12px">
+              🔄 Refresh Live Tally Status
+            </button>
+            <a
+              href="https://tally.so/forms/6Dk5Ye/submissions"
+              target="_blank"
+              rel="noopener"
+              class="btn btn-outline"
+              style="font-size: 12.5px; padding: 7px 12px; text-decoration: none"
+            >
+              🎥 Open Consent Table ↗
+            </a>
+          </div>
+        </div>
+
+        <div id="hub-consent-box" style="margin-bottom: 16px">Loading latest consent status…</div>
+
+        <div style="overflow-x: auto">
+          <table class="data-table" style="width: 100%; border-collapse: collapse; font-size: 13px">
+            <thead>
+              <tr>
+                <th>Form</th>
+                <th>Purpose</th>
+                <th>Participant Link</th>
+                <th>Edit Form</th>
+                <th>View Data / Download CSV</th>
+              </tr>
+            </thead>
+            <tbody id="hub-forms-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Live Participant Roster & Counterbalancing Table (P01-P20) -->
+      <section class="card" style="margin-bottom: 18px">
+        <div
+          style="
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+          "
+        >
+          <div>
+            <h3 style="font-size: 17px; margin-bottom: 2px">👥 Participant Roster &amp; Counterbalancing Order (P01–P20)</h3>
+            <p style="font-size: 13px; color: var(--ink-muted)">
+              Anchored to <strong>P01 = Pilot (Excluded)</strong> &amp; <strong>P02 = Spoken (Set A) → Written (Set B)</strong>.
+              Even PIDs start Spoken; Odd PIDs (P03+) start Written.
+            </p>
+          </div>
+          <button id="btn-refresh-roster" class="btn btn-outline" type="button" style="font-size: 12.5px; padding: 6px 12px">
+            🔄 Sync Roster
+          </button>
+        </div>
+        <div id="hub-roster-wrap">Loading participant roster…</div>
+      </section>
 
       <!-- QR Codes & Network Diagnostics -->
       <section class="card" style="margin-bottom: 18px">
@@ -105,11 +183,46 @@
 
     <script type="module">
       import QRCode from 'qrcode';
+      import {
+        TALLY_FORMS,
+        fetchTallyDashboard,
+        renderConsentSummaryHtml,
+        renderRosterTableHtml
+      } from '/src/hubDashboard.js';
 
       const qrGrid = document.getElementById('qr-grid');
       const box = document.getElementById('lan-box');
       const badge = document.getElementById('hub-mode-badge');
       const tipBox = document.getElementById('mode-tip-box');
+      const formsTbody = document.getElementById('hub-forms-tbody');
+      const consentBox = document.getElementById('hub-consent-box');
+      const rosterWrap = document.getElementById('hub-roster-wrap');
+      const btnRefreshTally = document.getElementById('btn-refresh-tally');
+      const btnRefreshRoster = document.getElementById('btn-refresh-roster');
+
+      if (formsTbody) {
+        formsTbody.innerHTML = TALLY_FORMS.map(
+          (f) => `
+          <tr>
+            <td><strong>${f.step} · ${f.name}</strong></td>
+            <td style="color:#4a5e52">${f.note}</td>
+            <td><a class="btn btn-primary" style="padding:4px 9px;font-size:12px;text-decoration:none" href="${f.fillUrl}" target="_blank" rel="noopener">📱 Open Form ↗</a></td>
+            <td><a class="btn btn-outline" style="padding:4px 9px;font-size:12px;text-decoration:none" href="${f.editUrl}" target="_blank" rel="noopener">✏️ Edit ↗</a></td>
+            <td><a class="btn btn-outline" style="padding:4px 9px;font-size:12px;text-decoration:none" href="${f.dataUrl}" target="_blank" rel="noopener">⬇️ Submissions / CSV ↗</a></td>
+          </tr>`
+        ).join('');
+      }
+
+      async function refreshTallyHub() {
+        if (consentBox) consentBox.innerHTML = '<div style="font-size:13px;color:var(--ink-muted)">Syncing live data from Tally…</div>';
+        const data = await fetchTallyDashboard();
+        if (consentBox) consentBox.innerHTML = renderConsentSummaryHtml(data);
+        if (rosterWrap) rosterWrap.innerHTML = renderRosterTableHtml(data).html;
+      }
+
+      btnRefreshTally?.addEventListener('click', refreshTallyHub);
+      btnRefreshRoster?.addEventListener('click', refreshTallyHub);
+      refreshTallyHub();
 
       function renderQrs(urls, qrs) {
         const cameraCard =

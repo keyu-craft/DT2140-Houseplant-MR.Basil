@@ -322,6 +322,21 @@
                   <strong>YouTube / presentation</strong> are two separate optional checkboxes.
                 </li>
               </ul>
+              <div style="margin-top: 10px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
+                <button id="btn-survey-check-consent" class="btn btn-primary" type="button" style="padding: 6px 11px; font-size: 12.5px">
+                  🔄 Check Latest Consent (Can We Record?)
+                </button>
+                <a
+                  href="https://tally.so/forms/6Dk5Ye/submissions"
+                  target="_blank"
+                  rel="noopener"
+                  class="btn btn-outline"
+                  style="padding: 6px 11px; font-size: 12.5px; text-decoration: none"
+                >
+                  🎥 Open Consent Table ↗
+                </a>
+              </div>
+              <div id="survey-consent-box" style="margin-top: 8px"></div>
             </div>
           </div>
           <div class="qr-box" data-qr-url="https://tally.so/r/6Dk5Ye" data-qr-title="Form 1 · Informed Consent">
@@ -342,10 +357,11 @@
               <h2 class="step-title">2. Pre-Study Background &amp; Participant ID</h2>
             </div>
             <div class="admin-notes">
+              <div id="survey-next-pid" style="margin-bottom: 8px"></div>
               <ul>
                 <li>
-                  Give the participant their anonymous <strong>Participant ID</strong> (e.g. <code>P01</code>,
-                  <code>P02</code>…) so it matches the CSV logs across all forms.
+                  Give the participant their anonymous <strong>Participant ID</strong> (e.g. <code>P03</code>,
+                  <code>P04</code>…) so it matches the CSV logs across all forms.
                 </li>
                 <li>Covers age group, houseplant habit, spoken English comfort (1–5), voice assistant usage (1–5), and quick hearing/vision/color check.</li>
               </ul>
@@ -416,8 +432,8 @@
                 </li>
               </ul>
               <div class="cb-strip">
-                <span class="cb-pill cb-odd">Odd PIDs (P01, P03…): Round 1 = Speech (Set A) → Round 2 = Text (Set B)</span>
-                <span class="cb-pill cb-even">Even PIDs (P02, P04…): Round 1 = Text (Set A) → Round 2 = Speech (Set B)</span>
+                <span class="cb-pill cb-odd">Even PIDs (P02, P04, P06…): Round 1 = Speech (Set A) → Round 2 = Text (Set B)</span>
+                <span class="cb-pill cb-even">Odd PIDs (P03, P05, P07…): Round 1 = Text (Set A) → Round 2 = Speech (Set B)</span>
               </div>
             </div>
           </div>
