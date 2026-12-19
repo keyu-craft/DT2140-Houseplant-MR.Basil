@@ -92,7 +92,7 @@ const FULL_5DAY_STEPS = [
     learningObjective: "Damp (not soggy) soil for germination; don't fertilize seeds",
     required: { water: 1, light: 0, nutrients: 0 },
     promptId: 'd1_morning_water',
-    text: "Good morning! I'm Mr. Basil, just planted in my new pot. Could you lightly moisten my soil with a bit of water? Since I'm still a seed, I don't need any nutrients yet.",
+    text: "Good morning! I'm Mr. Basil, just planted in my new pot. Could you gently moisten my soil with a bit of water? Since I'm still a seed, I don't need any nutrients yet.",
     requireNightClearAfter: false
   },
   {
@@ -118,7 +118,7 @@ const FULL_5DAY_STEPS = [
     learningObjective: 'Morning watering prevents overnight root rot',
     required: { water: 1, light: 0, nutrients: 0 },
     promptId: 'd2_morning_water',
-    text: 'Look, I sprouted! A single light drink of water this morning will keep my baby roots fresh without leaving the soil soggy overnight.',
+    text: 'Look, I sprouted! A small drink of water this morning will keep my baby roots fresh without leaving the soil soggy overnight.',
     requireNightClearAfter: false
   },
   {
@@ -144,7 +144,7 @@ const FULL_5DAY_STEPS = [
     learningObjective: 'Start light nutrients only after true leaves appear',
     required: { water: 1, light: 0, nutrients: 1 },
     promptId: 'd3_morning_water_nutrients',
-    text: "My first true leaves are opening! Along with a gentle morning drink of water, I'm finally ready for a light touch of nutrients to support my new growth.",
+    text: "My first true leaves are opening! Along with a gentle morning drink of water, I'm finally ready for a mild touch of nutrients to support my new growth.",
     requireNightClearAfter: false
   },
   {
@@ -156,7 +156,7 @@ const FULL_5DAY_STEPS = [
     learningObjective: 'Light powers photosynthesis & leaf expansion',
     required: { water: 0, light: 1, nutrients: 0 },
     promptId: 'd3_afternoon_light',
-    text: 'Some bright afternoon light right now will help me turn those fresh nutrients into rich, healthy green leaves.',
+    text: 'Some bright afternoon light right now will help me turn that morning meal into rich, healthy green leaves.',
     requireNightClearAfter: false
   },
   {

@@ -161,6 +161,30 @@
         line-height: 1.65;
         color: #2e1065;
       }
+      .script-box {
+        margin-top: 10px;
+        padding: 13px 16px;
+        border-radius: 12px;
+        background: #fffbeb;
+        border: 1.5px solid #f0d78c;
+        font-size: 13.5px;
+        line-height: 1.62;
+        color: #4a3506;
+      }
+      .script-box h4 {
+        font-size: 13px;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: #855808;
+        margin-bottom: 6px;
+      }
+      .script-box p {
+        margin-bottom: 7px;
+      }
+      .script-box p:last-child {
+        margin-bottom: 0;
+      }
       .zoom-modal {
         position: fixed;
         inset: 0;
@@ -272,9 +296,23 @@
               <h2 class="step-title">1. Informed Consent (Separate Form)</h2>
             </div>
             <div class="admin-notes">
-              <ul>
-                <li>Say hello warmly and make the participant comfortable (~15–20 min total; we are testing the system, not them).</li>
-                <li>Have the participant scan this QR to read and confirm consent.</li>
+              <div class="script-box">
+                <h4>🗣️ Welcoming Talk (Read Aloud to Participant)</h4>
+                <p>
+                  <em
+                    >"Hi! Welcome, and thank you so much for helping us with our DT2140 project. Today you'll play a
+                    short tabletop plant-care game with our virtual basil plant, <strong>Mr. Basil</strong>, and fill
+                    out a few quick questionnaires. The whole session takes about <strong>15–20 minutes</strong>."</em
+                  >
+                </p>
+                <p>
+                  <em
+                    >"Remember, we are testing our <strong>system</strong>, not you—so there are no wrong answers, just
+                    relax and have fun! First, could you scan this QR code to review and sign the consent form?"</em
+                  >
+                </p>
+              </div>
+              <ul style="margin-top: 8px">
                 <li>
                   <em>Note:</em> Study participation is required; <strong>internal analysis recording</strong> and
                   <strong>YouTube / presentation</strong> are two separate optional checkboxes.
@@ -327,12 +365,33 @@
               <h2 class="step-title">Explain Setup + Run Built-In 2-Day Quick MVP Practice</h2>
             </div>
             <div class="admin-notes">
-              <ul>
-                <li>
-                  <strong>Explain Setup:</strong> Show 3D Mr. Basil on Phone 1, the 6 physical cubes (2 Blue Water, 2
-                  Yellow Light, 2 Brown Nutrients), placing cubes on the transparent box, removing all cubes at
-                  <strong>Nighttime</strong> to grow overnight, and the <strong>Replay</strong> button in Speech mode.
-                </li>
+              <div class="script-box">
+                <h4>🗣️ How the Game Works (Read Aloud Before Warm-Up)</h4>
+                <p>
+                  <em
+                    >"Meet <strong>Mr. Basil</strong> on the phone! Your goal is to help Mr. Basil grow from a tiny seed
+                    into a mature plant across 5 simulated days—through morning, afternoon, evening, and night."</em
+                  >
+                </p>
+                <p>
+                  <em
+                    >"In front of you are <strong>6 physical cubes</strong>: <strong>2 Blue for Water</strong>,
+                    <strong>2 Yellow for Light</strong>, and <strong>2 Brown for Nutrients</strong>. Whenever Mr. Basil
+                    tells you what it needs, place the matching cube(s) onto the transparent box with the code facing
+                    down."</em
+                  >
+                </p>
+                <p>
+                  <em
+                    >"<strong>Important tip:</strong> Please place the cubes <strong>one by one</strong>—put one cube
+                    down and wait about a second for Mr. Basil's sound reaction before placing the next one. When
+                    <strong>nighttime</strong> comes, remove <strong>all cubes</strong> off the box so Mr. Basil can
+                    sleep and grow overnight! In the voice version, you can tap <strong>Replay</strong> on the phone
+                    anytime to hear Mr. Basil again. Let's try a quick 2-day practice first!"</em
+                  >
+                </p>
+              </div>
+              <ul style="margin-top: 10px">
                 <li>
                   <strong>Game Test (Warm-Up):</strong> In <code>/admin</code>, click <strong>▶ Start Round</strong> with
                   <code>PID = PRACTICE</code> &amp; <code>2-Day Quick MVP</code> (~1.5 min).
