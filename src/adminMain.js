@@ -48,9 +48,9 @@ async function openRoomQrModal() {
   const origin = window.location.origin;
   const qs = `?room=${encodeURIComponent(sync.roomId)}`;
   const items = [
-    { badge: '📱 Phone 1 · 3D Plant', cls: 'badge-blue', url: `${origin}/plant${qs}` },
-    { badge: '📷 Phone 2 · Box Camera', cls: 'badge-green', url: `${origin}/camera${qs}` },
-    { badge: '📺 Secondary · Written', cls: 'badge-amber', url: `${origin}/prompt${qs}` }
+    { badge: '📱 Phone · 3D Plant (WoZ Required)', cls: 'badge-blue', url: `${origin}/plant${qs}` },
+    { badge: '📺 Secondary · Written (WoZ Required)', cls: 'badge-amber', url: `${origin}/prompt${qs}` },
+    { badge: '📷 Box Camera (Optional CV Backup)', cls: 'badge-green', url: `${origin}/camera${qs}` }
   ];
   roomQrHeading.textContent = `📱 Scan Device QRs · Room "${sync.roomId}"`;
   roomQrGrid.innerHTML = '<div class="qr-card">Generating QRs…</div>';
@@ -236,8 +236,10 @@ function renderState(s) {
   } else if (s.status === 'overnight') {
     liveInfo.innerHTML = `✨ <strong>Overnight Growth…</strong> Advancing to Day ${s.plant.day + 1} with fresh 6-cube inventory.`;
   } else if (s.status === 'completed') {
+    const isPractice = s.scenarioId === 'mvp_2day' || String(s.participantId || '').toUpperCase() === 'PRACTICE';
     const inIframe = window.self !== window.top;
     const shouldAuto =
+      !isPractice &&
       !inIframe &&
       (!chkAutoCsv || chkAutoCsv.checked) &&
       s.sessionId &&
@@ -254,19 +256,26 @@ function renderState(s) {
       triggerRoundCsvDownload(s, true);
     }
 
-    const savedNote =
-      lastAutoCsvInfo && lastAutoCsvInfo.sessionId === s.sessionId
-        ? `<div style="margin-top:6px;color:#1f6e3d;font-weight:700">📥 Auto-saved: <code>${lastAutoCsvInfo.filename}</code> (${lastAutoCsvInfo.count} rows)</div>`
-        : '';
+    if (isPractice) {
+      liveInfo.innerHTML = `
+        <div>✅ <strong>2-Day Combined Practice Complete!</strong> (Day 1 Spoken → Day 2 Written)</div>
+        <div style="margin-top:6px;color:#1f4d30">Next: switch Scenario to <strong>5-Day Full Study</strong>, enter the real <strong>Participant ID</strong> (e.g. <code>P01</code>), pick Condition 1, and click <strong>Clear Logs</strong> before starting!</div>
+      `;
+    } else {
+      const savedNote =
+        lastAutoCsvInfo && lastAutoCsvInfo.sessionId === s.sessionId
+          ? `<div style="margin-top:6px;color:#1f6e3d;font-weight:700">📥 Auto-saved: <code>${lastAutoCsvInfo.filename}</code> (${lastAutoCsvInfo.count} rows)</div>`
+          : '';
 
-    liveInfo.innerHTML = `
-      <div>🎉 <strong>Journey Complete!</strong> Session <code>${s.sessionId}</code> finished.</div>
-      ${savedNote}
-      <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
-        <button id="btn-redownload-round" class="btn btn-primary" style="padding:5px 10px;font-size:12px">⬇️ Download This Round CSV</button>
-      </div>
-    `;
-    document.getElementById('btn-redownload-round')?.addEventListener('click', () => triggerRoundCsvDownload(s, false));
+      liveInfo.innerHTML = `
+        <div>🎉 <strong>5-Day Journey Complete!</strong> Session <code>${s.sessionId}</code> finished.</div>
+        ${savedNote}
+        <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
+          <button id="btn-redownload-round" class="btn btn-primary" style="padding:5px 10px;font-size:12px">⬇️ Download This Round CSV</button>
+        </div>
+      `;
+      document.getElementById('btn-redownload-round')?.addEventListener('click', () => triggerRoundCsvDownload(s, false));
+    }
   } else if (s.activePrompt && s.recipe) {
     const t = s.dayTiming;
     const { required, collected } = s.recipe;

@@ -108,6 +108,9 @@ export function activateDay(state, index) {
   }
 
   const daySpec = sc.days[index];
+  if (daySpec.conditionOverride) {
+    state.condition = daySpec.conditionOverride;
+  }
   const isNewDay = index === 0 || daySpec.day !== state.plant.day;
   state.status = 'active';
   state.dayIndex = index;

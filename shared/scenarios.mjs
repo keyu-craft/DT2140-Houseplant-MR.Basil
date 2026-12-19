@@ -244,22 +244,23 @@ export const SCENARIOS = {
 
   mvp_2day: {
     id: 'mvp_2day',
-    name: '2-Day Quick MVP (Day 1 Seed + Day 2 Sprout · 4 Prompts / 5 Cubes)',
+    name: '2-Day Combined Practice (Day 1 Spoken → Day 2 Written · 4 Prompts / 5 Cubes)',
     description:
-      'Fast ~2 min demo using Day 1 (Morning Water → Afternoon Light → Night Clear) & Day 2 (Morning Water → Afternoon Double Light).',
+      'Combined warm-up (~1.5 min): Day 1 runs in Spoken mode (Morning Water → Afternoon Light → Night Clear), then Day 2 automatically switches to Written mode (Morning Water → Afternoon Double Light).',
+    isPractice: true,
     totalDays: 2,
     days: [
-      FULL_5DAY_STEPS[0],
-      FULL_5DAY_STEPS[1],
-      FULL_5DAY_STEPS[2],
-      { ...FULL_5DAY_STEPS[3], requireNightClearAfter: false }
+      { ...FULL_5DAY_STEPS[0], conditionOverride: 'spoken' },
+      { ...FULL_5DAY_STEPS[1], conditionOverride: 'spoken' },
+      { ...FULL_5DAY_STEPS[2], conditionOverride: 'written' },
+      { ...FULL_5DAY_STEPS[3], conditionOverride: 'written', requireNightClearAfter: false }
     ],
     finale: {
       day: 2,
       timeOfDay: 'evening',
       growthStage: 2,
-      promptId: FINAL_PROMPT.promptId,
-      text: FINAL_PROMPT.text
+      promptId: 'practice_done',
+      text: 'Practice complete! You have tried both Spoken (Day 1) and Written (Day 2) modes—ready for the 5-day study!'
     }
   }
 };
