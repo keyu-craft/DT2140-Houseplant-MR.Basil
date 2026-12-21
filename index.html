@@ -12,65 +12,104 @@
         <div style="font-size: 46px; margin-bottom: 6px">🌿</div>
         <h1 style="font-size: 30px; letter-spacing: -0.02em">Houseplant Lab · Control &amp; Device Hub</h1>
         <p style="color: var(--ink-muted); max-width: 650px; margin: 8px auto 0; font-size: 14.5px; line-height: 1.55">
-          DT2140 Group 12 — Clay-style 3D <strong>Mr. Basil</strong> + Secondary Written Display + 6-Cube ArUco Box
-          Integration (2-Day MVP ~2 min &amp; 5-Day Study ~15 min).
+          DT2140 Group 12 — Clay-style 3D <strong>Mr. Basil</strong> + Secondary Written Display + 6-Cube Wizard-of-Oz
+          Tabletop Study (2-Day Practice &amp; 5-Day Study).
         </p>
         <div style="margin-top: 10px">
           <span id="hub-mode-badge" class="badge">Detecting sync mode…</span>
         </div>
       </div>
 
-      <div class="grid-2" style="margin-bottom: 18px">
-        <a href="/demo" class="card" style="text-decoration: none; color: inherit; border: 2px solid var(--accent)">
-          <div class="badge badge-green" style="margin-bottom: 10px">✨ Instant Single-Screen Preview</div>
-          <h2 style="font-size: 19px; margin-bottom: 6px">🖥️ All-in-One Split Preview (/demo)</h2>
-          <p style="font-size: 13.5px; color: var(--ink-muted); line-height: 1.5">
-            Test Phone 3D Mr. Basil, Secondary Written Display, and Wizard-of-Oz controls together on one screen (works
-            on both Vercel &amp; Local Hub!).
-          </p>
+      <!-- Primary Experimenter Workspaces (2 Hero Cards for Minimal Cognitive Load) -->
+      <div class="grid-2" style="margin-bottom: 14px">
+        <a
+          href="/survey"
+          class="card"
+          style="
+            text-decoration: none;
+            color: inherit;
+            border: 2px solid #6b46c1;
+            background: linear-gradient(180deg, #faf8ff 0%, #ffffff 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 12px;
+          "
+        >
+          <div>
+            <div class="badge" style="margin-bottom: 10px; background: #ede9fe; color: #4c1d95">
+              ⭐ Step 1 · Full Study Process &amp; Surveys
+            </div>
+            <h2 style="font-size: 21px; margin-bottom: 8px; color: #2e1065">
+              📋 Study Guide &amp; Participant QRs (/survey)
+            </h2>
+            <p style="font-size: 14px; color: var(--ink-muted); line-height: 1.55">
+              Your main step-by-step experimenter runbook (Steps 0–10): Welcoming Talk, scannable Tally QR codes for
+              Consent, Background &amp; Post-Condition surveys, and the final exit interview questions.
+            </p>
+          </div>
+          <div>
+            <span
+              class="btn"
+              style="display: inline-block; background: #6b46c1; color: #fff; padding: 8px 14px; font-size: 13px"
+            >
+              Open Study Guide →
+            </span>
+          </div>
         </a>
 
-        <a href="/admin" class="card" style="text-decoration: none; color: inherit">
-          <div class="badge" style="margin-bottom: 10px">🎛️ Researcher Control</div>
-          <h2 style="font-size: 19px; margin-bottom: 6px">🧪 Experimenter &amp; WoZ Console (/admin)</h2>
-          <p style="font-size: 13.5px; color: var(--ink-muted); line-height: 1.5">
-            Run 2-Day MVP or 5-Day Set A/B, simulate 6 cubes (2 each), trigger Night Box-Clear, and export CSV logs.
-          </p>
+        <a
+          href="/admin"
+          class="card"
+          style="
+            text-decoration: none;
+            color: inherit;
+            border: 2px solid var(--accent);
+            background: linear-gradient(180deg, #f3faf6 0%, #ffffff 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 12px;
+          "
+        >
+          <div>
+            <div class="badge badge-green" style="margin-bottom: 10px">⭐ Step 2 · Live Experiment Control</div>
+            <h2 style="font-size: 21px; margin-bottom: 8px; color: #14532d">
+              🎛️ Experimenter &amp; WoZ Console (/admin)
+            </h2>
+            <p style="font-size: 14px; color: var(--ink-muted); line-height: 1.55">
+              Select your private room &amp; show Device QRs for the Phone and Secondary Display, run 2-Day Practice or
+              5-Day Set A/B, trigger cubes &amp; Night Box-Clear, and auto-download CSV logs.
+            </p>
+          </div>
+          <div>
+            <span class="btn btn-primary" style="display: inline-block; padding: 8px 14px; font-size: 13px">
+              Open Admin Console →
+            </span>
+          </div>
         </a>
+      </div>
 
-        <a href="/plant" class="card" style="text-decoration: none; color: inherit">
-          <div class="badge badge-blue" style="margin-bottom: 10px">📱 Device 1 · Phone</div>
-          <h2 style="font-size: 19px; margin-bottom: 6px">🌱 3D Mr. Basil Display (/plant)</h2>
-          <p style="font-size: 13.5px; color: var(--ink-muted); line-height: 1.5">
-            Handcrafted clay-style 5-stage basil, Morning/Afternoon/Evening lighting, deficiency visuals, Spoken voice,
-            and shared Sonification.
-          </p>
-        </a>
-
-        <a href="/prompt" class="card" style="text-decoration: none; color: inherit">
-          <div class="badge badge-amber" style="margin-bottom: 10px">📺 Device 2 · Secondary Display</div>
-          <h2 style="font-size: 19px; margin-bottom: 6px">📝 Written Prompt Display (/prompt)</h2>
-          <p style="font-size: 13.5px; color: var(--ink-muted); line-height: 1.5">
-            High-contrast museum card for Written condition; automatically switches to standby during Spoken mode.
-          </p>
-        </a>
-
-        <a href="/camera" class="card" style="text-decoration: none; color: inherit; border: 2px solid #2b6cb0">
-          <div class="badge badge-blue" style="margin-bottom: 10px">📷 Device 3 · Inside Transparent Box</div>
-          <h2 style="font-size: 19px; margin-bottom: 6px">📷 Box ArUco Camera (/camera)</h2>
-          <p style="font-size: 13.5px; color: var(--ink-muted); line-height: 1.5">
-            Zero-install phone scanner (no Python / DroidCam needed!). Detects all 6 cubes (ID 0–5), includes Dark Box
-            anti-glare shield, and syncs live.
-          </p>
-        </a>
-
-        <a href="/survey" class="card" style="text-decoration: none; color: inherit; border: 2px solid #6b46c1">
-          <div class="badge" style="margin-bottom: 10px; background: #efe9ff; color: #4c1d95">📋 Admin Protocol &amp; Surveys</div>
-          <h2 style="font-size: 19px; margin-bottom: 6px">📋 Study Guide &amp; Participant QRs (/survey)</h2>
-          <p style="font-size: 13.5px; color: var(--ink-muted); line-height: 1.5">
-            Wizard-of-Oz step-by-step runbook (Steps 0–10), Welcoming Talk, scannable Tally QR codes for all 3 forms,
-            and merged 5-question exit interview.
-          </p>
+      <!-- Quiet Utility Strip for Single-Screen Dry Run + Device QR Reminder -->
+      <div
+        class="card"
+        style="
+          margin-bottom: 18px;
+          padding: 12px 18px;
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          justify-content: space-between;
+          gap: 10px;
+          background: #fcfbf8;
+        "
+      >
+        <div style="font-size: 13px; color: var(--ink-muted)">
+          📱 <strong>Participant devices</strong> (Phone <code>/plant</code> &amp; Secondary Display
+          <code>/prompt</code>) connect via QR scan from <strong>/admin</strong> (private room) or the QR section below.
+        </div>
+        <a href="/demo" class="btn btn-outline" style="text-decoration: none; padding: 6px 12px; font-size: 12.5px">
+          🖥️ Single-Screen Dry Run (/demo)
         </a>
       </div>
 
@@ -289,29 +328,26 @@
           const origin = window.location.origin;
           const urls = {
             plant: `${origin}/plant`,
-            camera: `${origin}/camera`,
             prompt: `${origin}/prompt`,
             admin: `${origin}/admin`
           };
-          const [plantQr, cameraQr, promptQr, adminQr] = await Promise.all([
+          const [plantQr, promptQr, adminQr] = await Promise.all([
             QRCode.toDataURL(urls.plant, { margin: 1, width: 180 }),
-            QRCode.toDataURL(urls.camera, { margin: 1, width: 180 }),
             QRCode.toDataURL(urls.prompt, { margin: 1, width: 180 }),
             QRCode.toDataURL(urls.admin, { margin: 1, width: 180 })
           ]);
-          renderQrs(urls, { plant: plantQr, camera: cameraQr, prompt: promptQr, admin: adminQr });
+          renderQrs(urls, { plant: plantQr, prompt: promptQr, admin: adminQr });
           box.textContent =
-            `Cloud Sync Room: dt2140g12 (default)\n` +
+            `Cloud Sync Room: dt2140g12 (default — switch to a private room inside /admin for multi-team runs)\n` +
             `1. Open Admin on laptop:      ${urls.admin}\n` +
             `2. Scan Phone QR (3D Plant):  ${urls.plant}\n` +
-            `3. Scan Box Camera Phone QR:  ${urls.camera}\n` +
-            `4. Scan Tablet QR (Written):  ${urls.prompt}`;
+            `3. Scan Tablet QR (Written):  ${urls.prompt}`;
           tipBox.innerHTML = `
-            <strong>✅ Zero-Install Standardized Setup (works on any laptop + iPhone/Android on eduroam or 5G):</strong>
+            <strong>✅ Zero-Install Wizard-of-Oz Setup (works on any laptop + iPhone/Android on eduroam or 5G):</strong>
             <ol style="margin:6px 0 0 18px">
-              <li>Keep <strong>ONLY ONE <code>/admin</code> tab</strong> open on the experimenter laptop (close <code>/demo</code> during real runs).</li>
+              <li>Open <strong><code>/admin</code></strong> on the experimenter laptop and select your private room (e.g. <code>Keyu</code>) — then click <strong>📱 Show Device QRs</strong>.</li>
               <li>Scan <strong><code>/plant</code></strong> on the display phone and tap the screen once to enable Mr. Basil's voice.</li>
-              <li>Scan <strong><code>/camera</code></strong> on the box phone, tap <strong>▶ Start Box Camera</strong> → <strong>🕶️ Dark Box Mode</strong>, and place it inside the transparent box.</li>
+              <li>Scan <strong><code>/prompt</code></strong> on the secondary display (tablet/laptop) for Written mode instructions.</li>
               <li>Click <strong>▶ Start Round</strong> in <code>/admin</code> — CSV logs auto-download when each participant finishes Day 5!</li>
             </ol>`;
         });
