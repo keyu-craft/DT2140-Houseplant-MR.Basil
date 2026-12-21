@@ -1,7 +1,9 @@
 import QRCode from 'qrcode';
 import { SyncClient } from './syncClient.js';
+import { fetchTallyDashboard, getParticipantPlan } from './hubDashboard.js';
 
 const pidInput = document.getElementById('inp-pid');
+const pidAutoHint = document.getElementById('pid-auto-hint');
 const condSelect = document.getElementById('sel-cond');
 const scenarioSelect = document.getElementById('sel-scenario');
 const btnStart = document.getElementById('btn-start');
@@ -13,7 +15,6 @@ const btnClearBox = document.getElementById('btn-clear-box');
 const liveStatus = document.getElementById('live-status');
 const liveInfo = document.getElementById('live-info');
 const logTbody = document.getElementById('log-tbody');
-const apiSnippet = document.getElementById('api-snippet');
 const remWater = document.getElementById('rem-water');
 const remLight = document.getElementById('rem-light');
 const remNutrients = document.getElementById('rem-nutrients');
@@ -33,6 +34,178 @@ const roomQrGrid = document.getElementById('room-qr-grid');
 const btnCloseRoomQrs = document.getElementById('btn-close-room-qrs');
 
 const sync = new SyncClient({ isController: true });
+
+// ===================== SMART AUTO-INCREMENT PARTICIPANT ID =====================
+const LOCAL_COMPLETED_KEY = 'houseplant_completed_participants_v1';
+let tallyParticipantsMap = {};
+let tallySyncedOk = false;
+let pidManuallyEdited = false;
+let latestStateRef = null;
+const recordedCompletionSessions = new Set();
+
+function normalizeNumberedPid(raw) {
+  const s = String(raw || '').trim().toUpperCase();
+  const m = s.match(/^P0*(\d+)$/);
+  if (!m) return null;
+  const num = Number(m[1]);
+  if (!Number.isFinite(num) || num < 1 || num > 99) return null;
+  return `P${String(num).padStart(2, '0')}`;
+}
+
+function loadLocalCompletedMap() {
+  try {
+    const raw = localStorage.getItem(LOCAL_COMPLETED_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') return parsed;
+    }
+  } catch {
+    // ignore
+  }
+  return {};
+}
+
+function saveLocalCompletedMap(map) {
+  try {
+    localStorage.setItem(LOCAL_COMPLETED_KEY, JSON.stringify(map));
+  } catch {
+    // ignore
+  }
+}
+
+function recordCompletedRound(rawPid, condition) {
+  const pid = normalizeNumberedPid(rawPid);
+  if (!pid || pid === 'P01') return false;
+  const cond = ['spoken', 'written'].includes(condition) ? condition : null;
+  if (!cond) return false;
+  const map = loadLocalCompletedMap();
+  const prev = Array.isArray(map[pid]?.completedModes) ? map[pid].completedModes : [];
+  if (!prev.includes(cond)) {
+    map[pid] = {
+      completedModes: [...prev, cond],
+      updatedAt: new Date().toISOString()
+    };
+    saveLocalCompletedMap(map);
+    return true;
+  }
+  return false;
+}
+
+function buildMergedParticipants() {
+  const merged = {
+    P02: { completedModes: ['spoken', 'written'] }
+  };
+  const addModes = (rawPid, modes = []) => {
+    const pid = normalizeNumberedPid(rawPid);
+    if (!pid) return;
+    if (!merged[pid]) merged[pid] = { completedModes: [] };
+    for (const m of modes) {
+      if ((m === 'spoken' || m === 'written') && !merged[pid].completedModes.includes(m)) {
+        merged[pid].completedModes.push(m);
+      }
+    }
+  };
+
+  // 1. Live Tally archive (authoritative across all teammates & devices)
+  for (const [pid, rec] of Object.entries(tallyParticipantsMap || {})) {
+    addModes(pid, rec?.completedModes || []);
+  }
+  // 2. Local browser archive (immediate even before Tally form is submitted)
+  const localMap = loadLocalCompletedMap();
+  for (const [pid, rec] of Object.entries(localMap)) {
+    addModes(pid, rec?.completedModes || []);
+  }
+  return merged;
+}
+
+function computeNextPidSuggestion() {
+  const merged = buildMergedParticipants();
+  let highestFullyDoneNum = 2;
+  for (const [pid, rec] of Object.entries(merged)) {
+    const num = Number(pid.slice(1));
+    if (num >= 2 && (rec.completedModes?.length || 0) >= 2 && num > highestFullyDoneNum) {
+      highestFullyDoneNum = num;
+    }
+  }
+
+  for (let n = 2; n <= 99; n++) {
+    const pid = `P${String(n).padStart(2, '0')}`;
+    const modes = merged[pid]?.completedModes || [];
+    if (modes.length < 2) {
+      const plan = getParticipantPlan(n);
+      const nextAfterPid = `P${String(Math.min(99, n + 1)).padStart(2, '0')}`;
+      return {
+        pid,
+        plan,
+        inProgress: modes.length === 1,
+        doneMode: modes[0] || null,
+        remainingMode: modes[0] === 'spoken' ? 'written' : modes[0] === 'written' ? 'spoken' : null,
+        nextAfterPid,
+        lastCompletedPid: `P${String(highestFullyDoneNum).padStart(2, '0')}`
+      };
+    }
+  }
+  return {
+    pid: 'P99',
+    plan: getParticipantPlan(99),
+    inProgress: false,
+    doneMode: null,
+    remainingMode: null,
+    nextAfterPid: 'P99',
+    lastCompletedPid: 'P98'
+  };
+}
+
+function applyAutoPid({ force = false, state = latestStateRef } = {}) {
+  const suggestion = computeNextPidSuggestion();
+  if (pidInput) {
+    pidInput.placeholder = `e.g. ${suggestion.pid}`;
+  }
+
+  const isRunning = state && ['active', 'awaiting_clear', 'overnight'].includes(state.status);
+  if (pidInput && (force || !pidManuallyEdited)) {
+    if (isRunning && state.participantId && !force) {
+      pidInput.value = state.participantId;
+    } else {
+      pidInput.value = suggestion.pid;
+    }
+  }
+
+  if (!pidAutoHint) return;
+  const sourceLabel = tallySyncedOk ? 'Tally + Local' : 'Local archive';
+  if (suggestion.inProgress) {
+    const doneNice = suggestion.doneMode === 'spoken' ? 'Spoken' : 'Written';
+    const remNice = suggestion.remainingMode === 'spoken' ? 'Spoken (Set B)' : 'Written (Set B)';
+    pidAutoHint.innerHTML = `
+      🔁 <strong>${suggestion.pid}</strong> finished ${doneNice} (1/2) — next: <strong>${remNice}</strong>
+      · <button id="btn-skip-next-pid" type="button" style="background:none;border:none;color:#1b6b3a;text-decoration:underline;font-size:11.5px;padding:0;font-weight:700">Use ${suggestion.nextAfterPid}</button>
+    `;
+    document.getElementById('btn-skip-next-pid')?.addEventListener('click', () => {
+      if (pidInput) {
+        pidInput.value = suggestion.nextAfterPid;
+        pidManuallyEdited = true;
+      }
+    });
+  } else {
+    pidAutoHint.innerHTML = `✨ Auto-default: <strong>${suggestion.pid}</strong> (${suggestion.lastCompletedPid} done · ${sourceLabel} · ${suggestion.plan.shortOrder})`;
+  }
+}
+
+async function refreshTallyParticipantAutoPid({ force = false } = {}) {
+  const data = await fetchTallyDashboard();
+  if (data && data.ok && data.participants) {
+    tallyParticipantsMap = data.participants;
+    tallySyncedOk = true;
+  }
+  applyAutoPid({ force });
+}
+
+pidInput?.addEventListener('input', () => {
+  pidManuallyEdited = pidInput.value.trim().length > 0;
+});
+
+applyAutoPid({ force: true });
+refreshTallyParticipantAutoPid({ force: false });
 
 function updateRoomUi() {
   if (activeRoomCode) activeRoomCode.textContent = sync.roomId;
@@ -166,8 +339,10 @@ document.querySelectorAll('a[href="/api/logs.csv"]').forEach((link) => {
 
 btnStart.addEventListener('click', () => {
   if (conflictBanner) conflictBanner.style.display = 'none';
+  const pidVal = (pidInput.value || '').trim() || computeNextPidSuggestion().pid;
+  pidInput.value = pidVal;
   sync.post('/api/session/start', {
-    participantId: pidInput.value || 'P01',
+    participantId: pidVal,
     condition: condSelect.value,
     scenarioId: scenarioSelect.value
   });
@@ -196,35 +371,9 @@ document.querySelectorAll('[data-cube]').forEach((btn) => {
   });
 });
 
-document.querySelectorAll('[data-stage]').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    sync.post('/api/control/preview', {
-      growthStage: Number(btn.dataset.stage),
-      isOvernight: false
-    });
-  });
-});
-
-document.querySelectorAll('[data-time]').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    sync.post('/api/control/preview', {
-      timeOfDay: btn.dataset.time,
-      isOvernight: false
-    });
-  });
-});
-
-document.querySelectorAll('[data-overnight]').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    sync.post('/api/control/preview', {
-      timeOfDay: 'evening',
-      isOvernight: true
-    });
-  });
-});
-
 function renderState(s) {
   if (!s) return;
+  latestStateRef = s;
   const modeTag = sync.mode === 'cloud' ? `CLOUD SYNC (${sync.roomId})` : 'LIVE HUB';
   const isCompleted = s.status === 'completed';
   const isPractice = s.scenarioId === 'mvp_2day' || String(s.participantId || '').toUpperCase() === 'PRACTICE';
@@ -280,6 +429,15 @@ function renderState(s) {
     liveInfo.innerHTML = `✨ <strong>Overnight Growth…</strong> Advancing to Day ${s.plant.day + 1} with fresh 6-cube inventory.`;
   } else if (isCompleted) {
     const inIframe = window.self !== window.top;
+    if (!isPractice && !inIframe && s.sessionId && !recordedCompletionSessions.has(s.sessionId)) {
+      recordedCompletionSessions.add(s.sessionId);
+      const changed = recordCompletedRound(s.participantId, s.condition);
+      if (changed) {
+        pidManuallyEdited = false;
+        applyAutoPid({ force: true, state: s });
+      }
+    }
+
     const shouldAuto =
       !isPractice &&
       !inIframe &&
@@ -299,12 +457,13 @@ function renderState(s) {
     }
 
     if (isPractice) {
+      const nextHintPid = computeNextPidSuggestion().pid;
       liveInfo.innerHTML = `
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
           <span class="badge badge-complete">✅ STATUS: PRACTICE COMPLETE</span>
           <strong>2-Day Combined Practice Finished</strong>
         </div>
-        <div style="margin-top:6px;color:#1f4d30">Next: switch Scenario to <strong>5-Day Full Study</strong>, enter the real <strong>Participant ID</strong> (e.g. <code>P05</code>), pick Condition 1, and click <strong>Clear Logs</strong> before starting!</div>
+        <div style="margin-top:6px;color:#1f4d30">Next: switch Scenario to <strong>5-Day Full Study</strong>, confirm <strong>Participant ID</strong> (auto-suggested: <code>${nextHintPid}</code>), pick Condition 1, and click <strong>Clear Logs</strong> before starting!</div>
       `;
     } else {
       const savedNote =
@@ -326,7 +485,9 @@ function renderState(s) {
       document.getElementById('btn-redownload-round')?.addEventListener('click', () => triggerRoundCsvDownload(s, false));
       document.getElementById('btn-complete-reset')?.addEventListener('click', () => {
         if (conflictBanner) conflictBanner.style.display = 'none';
+        pidManuallyEdited = false;
         sync.post('/api/control/reset');
+        refreshTallyParticipantAutoPid({ force: true });
       });
     }
   } else if (s.activePrompt && s.recipe) {
@@ -398,30 +559,4 @@ function renderState(s) {
 
 sync.on('state', renderState);
 
-sync.init().then((mode) => {
-  if (mode === 'hub') {
-    fetch(`${sync.hubBase}/api/network`)
-      .then((r) => r.json())
-      .then(({ port, primaryIp, baseUrl }) => {
-        const origin = sync.hubBase || baseUrl || (primaryIp ? `http://${primaryIp}:${port}` : window.location.origin);
-        apiSnippet.textContent =
-          `# 1. New ArUco cube placed (ID 0-1=water, 2-3=light, 4-5=nutrients):\n` +
-          `curl -X POST ${origin}/api/cube -H "Content-Type: application/json" \\\n` +
-          `  -d '{"resource": "water", "markerId": 0, "source": "sensor"}'\n\n` +
-          `# 2. At Night, when ALL cubes are removed off the transparent box:\n` +
-          `curl -X POST ${origin}/api/box/cleared -H "Content-Type: application/json" \\\n` +
-          `  -d '{"source": "sensor"}'`;
-      })
-      .catch(() => {});
-  } else {
-    const cloudUrl = `https://ntfy.sh/${sync.cloudTopic}`;
-    apiSnippet.textContent =
-      `# CLOUD ROOM SYNC ACTIVE (works on Vercel + KTH eduroam + 5G! Keep /admin open on laptop)\n` +
-      `# 1. Send cube placement from Shri's phone or Python script:\n` +
-      `curl -X POST ${cloudUrl} -d '{"event":"action","endpoint":"/api/cube","body":{"resource":"water","markerId":0,"source":"sensor"}}'\n\n` +
-      `# 2. Send Night Box-Clear when all cubes are removed:\n` +
-      `curl -X POST ${cloudUrl} -d '{"event":"action","endpoint":"/api/box/cleared","body":{"source":"sensor"}}'\n\n` +
-      `# Or run our Python script directly in Cloud Mode:\n` +
-      `python3 aruco-detector/detect_cubes.py --cloud-room ${sync.roomId} --cam 1`;
-  }
-});
+sync.init();
