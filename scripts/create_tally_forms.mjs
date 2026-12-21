@@ -191,6 +191,7 @@ const formsToCreate = [
       paragraph(
         '<strong>Voluntary Participation:</strong> Your participation is <strong>voluntary</strong>. You may pause or <strong>withdraw</strong> at any time without giving a reason, and your data will be deleted.'
       ),
+      ...shortTextQuestion('Full Name', { isRequired: true, placeholder: 'First and last name' }),
       ...checkboxQuestion(
         'Study Participation Consent',
         ['I have read the information above and I agree to participate in this study.'],

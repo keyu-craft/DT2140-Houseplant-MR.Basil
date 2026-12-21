@@ -319,7 +319,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (pathname === '/api/control/replay' && req.method === 'POST') {
-    if (state.activePrompt) {
+    if (state.activePrompt && state.status !== 'completed') {
       if (state.dayTiming && !state.dayTiming.completed && !state.activePrompt.isNightClear) {
         state.dayTiming.replayCount += 1;
       }

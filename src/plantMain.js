@@ -4,6 +4,7 @@ import { SyncClient } from './syncClient.js';
 import { GROWTH_STAGES } from '../shared/scenarios.mjs';
 
 const canvasWrap = document.getElementById('canvas-wrap');
+const timePill = document.getElementById('time-pill');
 const timeIconEl = document.getElementById('time-icon');
 const timeDayEl = document.getElementById('time-day');
 const stageNameEl = document.getElementById('stage-name');
@@ -12,11 +13,15 @@ const speakingPill = document.getElementById('speaking-pill');
 const nightBanner = document.getElementById('night-banner');
 const overnightBanner = document.getElementById('overnight-banner');
 const overnightSub = document.getElementById('overnight-sub');
+const completeBanner = document.getElementById('complete-banner');
+const completeTitle = document.getElementById('complete-title');
+const completeSub = document.getElementById('complete-sub');
 const wrongVignette = document.getElementById('wrong-vignette');
 const btnUnlock = document.getElementById('btn-unlock');
 const btnReplay = document.getElementById('btn-replay');
 const btnDemoDrawer = document.getElementById('btn-demo-drawer');
 const demoDrawer = document.getElementById('demo-drawer');
+const connPill = document.getElementById('conn-pill');
 const connDot = document.getElementById('conn-dot');
 const connText = document.getElementById('conn-text');
 
@@ -26,6 +31,18 @@ const sync = new SyncClient();
 
 let lastPromptNonce = 0;
 let lastFeedbackNonce = 0;
+let wrongSpeechTimer = null;
+
+function clearWrongSpeechTimer() {
+  if (wrongSpeechTimer) {
+    clearTimeout(wrongSpeechTimer);
+    wrongSpeechTimer = null;
+  }
+}
+
+connPill?.addEventListener('click', () => {
+  sync.forceResync();
+});
 
 audio.onSpeakingChange = (flag) => {
   scene.setSpeaking(flag);
@@ -87,6 +104,8 @@ document.getElementById('btn-mobile-clear')?.addEventListener('click', () => {
 });
 
 btnReplay.addEventListener('click', () => {
+  clearWrongSpeechTimer();
+  btnReplay.classList.remove('replay-nudge');
   sync.post('/api/control/replay').catch(() => {});
 });
 
@@ -102,31 +121,56 @@ function renderState(state) {
   scene.setState({ ...state.plant, visualNeed: 'healthy' });
 
   const p = state.plant;
+  const isCompleted = state.status === 'completed';
+  const isPractice = state.scenarioId === 'mvp_2day';
   const isNight = Boolean(p.isOvernight || state.status === 'awaiting_clear');
-  const tMeta = isNight ? { icon: '🌙', label: 'Nighttime' } : TIME_LABELS[p.timeOfDay] || TIME_LABELS.morning;
-  timeIconEl.textContent = tMeta.icon;
-  timeDayEl.textContent = `Day ${p.day} / ${p.totalDays} · ${tMeta.label}`;
 
-  const stageInfo = GROWTH_STAGES[p.growthStage] || GROWTH_STAGES[0];
-  stageNameEl.textContent = stageInfo.name;
+  if (isCompleted) {
+    timePill?.classList.add('complete');
+    timeIconEl.textContent = isPractice ? '✅' : '🎉';
+    timeDayEl.textContent = isPractice ? 'Practice Complete' : 'Experience Complete';
+    stageNameEl.textContent = isPractice ? 'Ready for 5-Day Study' : 'Session Finished · Mature Basil';
+    if (completeTitle) {
+      completeTitle.textContent = isPractice ? '✅ Practice Complete' : '🎉 Experience Complete';
+    }
+    if (completeSub) {
+      completeSub.textContent = isPractice
+        ? 'Great job! Ready to start the main 5-day study.'
+        : 'You have reached the end of the experience. Thank you for caring for Mr. Basil!';
+    }
+  } else {
+    timePill?.classList.remove('complete');
+    const tMeta = isNight ? { icon: '🌙', label: 'Nighttime' } : TIME_LABELS[p.timeOfDay] || TIME_LABELS.morning;
+    timeIconEl.textContent = tMeta.icon;
+    timeDayEl.textContent = `Day ${p.day} / ${p.totalDays} · ${tMeta.label}`;
+    const stageInfo = GROWTH_STAGES[p.growthStage] || GROWTH_STAGES[0];
+    stageNameEl.textContent = stageInfo.name;
+  }
 
   const totalDots = Math.min(5, Math.max(p.totalDays, p.growthStage + 1));
   stageDotsEl.innerHTML = '';
   for (let i = 0; i < totalDots; i++) {
     const dot = document.createElement('span');
     dot.className = 'stage-dot';
-    if (i < p.growthStage) dot.classList.add('done');
-    if (i === p.growthStage) dot.classList.add('current');
+    if (isCompleted || i < p.growthStage) dot.classList.add('done');
+    else if (i === p.growthStage) dot.classList.add('current');
     stageDotsEl.appendChild(dot);
   }
 
-  // Show Replay button ONLY in Spoken condition
-  btnReplay.style.display = state.condition === 'spoken' ? 'inline-flex' : 'none';
-  // Show Nighttime clear reminder banner (in Spoken mode, keep it purely minimal icon or voice; in Written mode, text also appears on secondary display)
+  // Show Replay button ONLY in Spoken condition while round is active / night clear
+  const showReplay =
+    state.condition === 'spoken' && (state.status === 'active' || state.status === 'awaiting_clear');
+  btnReplay.style.display = showReplay ? 'inline-flex' : 'none';
+  if (!showReplay) {
+    btnReplay.classList.remove('replay-nudge');
+  }
+
   nightBanner.classList.toggle('visible', state.status === 'awaiting_clear');
   overnightBanner.classList.toggle('visible', state.status === 'overnight');
+  completeBanner?.classList.toggle('visible', isCompleted);
 
   if (state.condition !== 'spoken') {
+    clearWrongSpeechTimer();
     audio.stopSpeech();
   }
 }
@@ -139,8 +183,10 @@ function sendAck(type, trialId) {
 sync.on('connection', ({ ok, mode, label }) => {
   connDot.classList.toggle('offline', !ok);
   connText.textContent = label;
+  // Show standalone Demo drawer ONLY when explicitly requested via ?demo=1 (prevents accidental phone study interference)
   const inIframe = window.self !== window.top;
-  if (mode === 'cloud' && !inIframe) {
+  const allowDemo = new URLSearchParams(window.location.search).get('demo') === '1';
+  if (mode === 'cloud' && !inIframe && allowDemo) {
     btnDemoDrawer.style.display = 'inline-flex';
   }
 });
@@ -150,6 +196,8 @@ sync.on('state', renderState);
 sync.on('prompt', (prompt) => {
   if (!prompt || prompt.nonce === lastPromptNonce) return;
   lastPromptNonce = prompt.nonce;
+  clearWrongSpeechTimer();
+  btnReplay.classList.remove('replay-nudge');
 
   if (prompt.condition === 'spoken' && prompt.text) {
     audio.speakPrompt({
@@ -184,14 +232,23 @@ sync.on('feedback', (fb) => {
     setTimeout(() => audio.playSonification('level_up'), 550);
   }
 
-  if (!fb.isCorrect) {
-    wrongVignette.classList.add('flash');
-    setTimeout(() => wrongVignette.classList.remove('flash'), 650);
-    if (fb.condition === 'spoken' && fb.wrongPromptText) {
-      setTimeout(
-        () => audio.speakPrompt({ promptId: fb.wrongPromptId, text: fb.wrongPromptText }),
-        360
-      );
+  if (fb.isCorrect) {
+    clearWrongSpeechTimer();
+    btnReplay.classList.remove('replay-nudge');
+    return;
+  }
+
+  wrongVignette.classList.add('flash');
+  setTimeout(() => wrongVignette.classList.remove('flash'), 650);
+  if (fb.condition === 'spoken') {
+    // Symmetric Replay nudge: highlight ↺ Replay so participant knows they can re-hear the original instruction
+    btnReplay.classList.add('replay-nudge');
+    if (fb.wrongPromptText) {
+      clearWrongSpeechTimer();
+      wrongSpeechTimer = setTimeout(() => {
+        wrongSpeechTimer = null;
+        audio.speakPrompt({ promptId: fb.wrongPromptId, text: fb.wrongPromptText });
+      }, 360);
     }
   }
 });

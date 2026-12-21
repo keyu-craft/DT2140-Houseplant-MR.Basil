@@ -95,10 +95,31 @@ roomQrModal?.addEventListener('click', (e) => {
   if (e.target === roomQrModal) roomQrModal.style.display = 'none';
 });
 
-sync.on('conflict', ({ roomId }) => {
+sync.on('conflict', ({ roomId, reason }) => {
   if (!conflictBanner) return;
   conflictBanner.style.display = 'block';
-  conflictBanner.innerHTML = `⚠️ <strong>Conflict detected!</strong> Another <code>/admin</code> tab (or teammate) is active in room <code>${roomId}</code>. Close the other tab or click your own private room button above (e.g. <strong>Keyu / Siyi / Shri / Alessio</strong>) and re-scan Device QRs!`;
+  const msg =
+    reason === 'taken_over'
+      ? `⚠️ <strong>Another <code>/admin</code> tab took over room <code>${roomId}</code>.</strong> Close this tab, or switch to a fresh private room.`
+      : `⚠️ <strong>Conflict detected!</strong> Another active <code>/admin</code> tab (or teammate) is controlling room <code>${roomId}</code>.`;
+  conflictBanner.innerHTML = `
+    <div>${msg}</div>
+    <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
+      <button id="btn-conflict-takeover" class="btn btn-primary" style="padding:5px 11px;font-size:12px">👑 Take Over This Room</button>
+      <button id="btn-conflict-fresh" class="btn btn-outline" style="padding:5px 11px;font-size:12px;background:#fff">✨ Fresh Private Room &amp; Show QRs</button>
+    </div>
+  `;
+  document.getElementById('btn-conflict-takeover')?.addEventListener('click', () => {
+    sync.takeOverRoom();
+    conflictBanner.style.display = 'none';
+  });
+  document.getElementById('btn-conflict-fresh')?.addEventListener('click', () => {
+    const rand = `r_${Math.random().toString(36).slice(2, 6)}`;
+    sync.switchRoom(rand);
+    conflictBanner.style.display = 'none';
+    updateRoomUi();
+    openRoomQrModal();
+  });
 });
 
 updateRoomUi();
@@ -144,6 +165,7 @@ document.querySelectorAll('a[href="/api/logs.csv"]').forEach((link) => {
 });
 
 btnStart.addEventListener('click', () => {
+  if (conflictBanner) conflictBanner.style.display = 'none';
   sync.post('/api/session/start', {
     participantId: pidInput.value || 'P01',
     condition: condSelect.value,
@@ -153,7 +175,10 @@ btnStart.addEventListener('click', () => {
 
 btnNext.addEventListener('click', () => sync.post('/api/control/next'));
 btnReplay.addEventListener('click', () => sync.post('/api/control/replay'));
-btnReset.addEventListener('click', () => sync.post('/api/control/reset'));
+btnReset.addEventListener('click', () => {
+  if (conflictBanner) conflictBanner.style.display = 'none';
+  sync.post('/api/control/reset');
+});
 btnClearBox.addEventListener('click', () => sync.post('/api/box/cleared', { source: 'wizard_of_oz' }));
 
 btnClearLogs.addEventListener('click', () => {
@@ -201,7 +226,20 @@ document.querySelectorAll('[data-overnight]').forEach((btn) => {
 function renderState(s) {
   if (!s) return;
   const modeTag = sync.mode === 'cloud' ? `CLOUD SYNC (${sync.roomId})` : 'LIVE HUB';
-  liveStatus.textContent = `${modeTag} · ${s.status.toUpperCase()} · ${s.condition}`;
+  const isCompleted = s.status === 'completed';
+  const isPractice = s.scenarioId === 'mvp_2day' || String(s.participantId || '').toUpperCase() === 'PRACTICE';
+
+  if (isCompleted) {
+    liveStatus.className = 'badge badge-complete';
+    liveStatus.textContent = `${modeTag} · ${isPractice ? '✅ PRACTICE COMPLETE' : '🎉 EXPERIENCE COMPLETE'} · ${s.condition}`;
+  } else {
+    liveStatus.className = 'badge badge-green';
+    liveStatus.textContent = `${modeTag} · ${s.status.toUpperCase()} · ${s.condition}`;
+  }
+
+  btnNext.disabled = isCompleted;
+  btnReplay.disabled = isCompleted || (s.status !== 'active' && s.status !== 'awaiting_clear');
+  btnClearBox.disabled = isCompleted;
 
   if (s.boxInventory) {
     const r = s.boxInventory.remaining;
@@ -209,20 +247,25 @@ function renderState(s) {
     remLight.textContent = `${r.light} / 2 left`;
     remNutrients.textContent = `${r.nutrients} / 2 left`;
 
-    const isNightWait = s.status === 'awaiting_clear' || s.status === 'overnight';
-    btnCubeWater.disabled = isNightWait || r.water <= 0;
-    btnCubeLight.disabled = isNightWait || r.light <= 0;
-    btnCubeNutrients.disabled = isNightWait || r.nutrients <= 0;
+    const lockedForCubes = isCompleted || s.status === 'awaiting_clear' || s.status === 'overnight';
+    btnCubeWater.disabled = lockedForCubes || r.water <= 0;
+    btnCubeLight.disabled = lockedForCubes || r.light <= 0;
+    btnCubeNutrients.disabled = lockedForCubes || r.nutrients <= 0;
 
-    const placedList = s.boxInventory.cubesOnBox.map((c) => c.resource).join(', ');
-    boxContents.textContent = placedList
-      ? `On transparent box (${s.boxInventory.cubesOnBox.length}): ${placedList}`
-      : 'On transparent box: (empty — all 6 cubes available in hand)';
+    if (isCompleted) {
+      boxContents.textContent = '✅ Experience complete — click "Reset" or "Start Round" for the next participant.';
+    } else {
+      const placedList = s.boxInventory.cubesOnBox.map((c) => c.resource).join(', ');
+      boxContents.textContent = placedList
+        ? `On transparent box (${s.boxInventory.cubesOnBox.length}): ${placedList}`
+        : 'On transparent box: (empty — all 6 cubes available in hand)';
+    }
   }
 
   btnClearBox.classList.toggle('pulse', s.status === 'awaiting_clear');
-  btnClearBox.textContent =
-    s.status === 'awaiting_clear'
+  btnClearBox.textContent = isCompleted
+    ? '✅ Experience Complete (Cube Controls Locked)'
+    : s.status === 'awaiting_clear'
       ? '🌙 NIGHTTIME: Click Once All Cubes Are Removed → Grow Overnight!'
       : '🌙 Remove All Cubes from Box (Clear Box / Reset Daily Tray)';
 
@@ -235,8 +278,7 @@ function renderState(s) {
     `;
   } else if (s.status === 'overnight') {
     liveInfo.innerHTML = `✨ <strong>Overnight Growth…</strong> Advancing to Day ${s.plant.day + 1} with fresh 6-cube inventory.`;
-  } else if (s.status === 'completed') {
-    const isPractice = s.scenarioId === 'mvp_2day' || String(s.participantId || '').toUpperCase() === 'PRACTICE';
+  } else if (isCompleted) {
     const inIframe = window.self !== window.top;
     const shouldAuto =
       !isPractice &&
@@ -258,8 +300,11 @@ function renderState(s) {
 
     if (isPractice) {
       liveInfo.innerHTML = `
-        <div>✅ <strong>2-Day Combined Practice Complete!</strong> (Day 1 Spoken → Day 2 Written)</div>
-        <div style="margin-top:6px;color:#1f4d30">Next: switch Scenario to <strong>5-Day Full Study</strong>, enter the real <strong>Participant ID</strong> (e.g. <code>P01</code>), pick Condition 1, and click <strong>Clear Logs</strong> before starting!</div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <span class="badge badge-complete">✅ STATUS: PRACTICE COMPLETE</span>
+          <strong>2-Day Combined Practice Finished</strong>
+        </div>
+        <div style="margin-top:6px;color:#1f4d30">Next: switch Scenario to <strong>5-Day Full Study</strong>, enter the real <strong>Participant ID</strong> (e.g. <code>P05</code>), pick Condition 1, and click <strong>Clear Logs</strong> before starting!</div>
       `;
     } else {
       const savedNote =
@@ -268,13 +313,21 @@ function renderState(s) {
           : '';
 
       liveInfo.innerHTML = `
-        <div>🎉 <strong>5-Day Journey Complete!</strong> Session <code>${s.sessionId}</code> finished.</div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <span class="badge badge-complete">🎉 STATUS: EXPERIENCE COMPLETE</span>
+          <span>Session <code>${s.sessionId}</code> finished.</span>
+        </div>
         ${savedNote}
         <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
           <button id="btn-redownload-round" class="btn btn-primary" style="padding:5px 10px;font-size:12px">⬇️ Download This Round CSV</button>
+          <button id="btn-complete-reset" class="btn btn-outline" style="padding:5px 10px;font-size:12px;background:#fff">↺ Reset for Next Participant</button>
         </div>
       `;
       document.getElementById('btn-redownload-round')?.addEventListener('click', () => triggerRoundCsvDownload(s, false));
+      document.getElementById('btn-complete-reset')?.addEventListener('click', () => {
+        if (conflictBanner) conflictBanner.style.display = 'none';
+        sync.post('/api/control/reset');
+      });
     }
   } else if (s.activePrompt && s.recipe) {
     const t = s.dayTiming;

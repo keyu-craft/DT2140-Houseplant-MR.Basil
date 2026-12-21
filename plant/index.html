@@ -50,7 +50,7 @@
 
       <!-- Clean Minimal HUD: Day & Stage, Background Sync, Replay (Spoken Only) -->
       <div class="plant-hud-top">
-        <div class="time-pill">
+        <div id="time-pill" class="time-pill">
           <span id="time-icon" class="time-icon">☀️</span>
           <div class="time-text">
             <span id="time-day" class="time-day">Day 1 / 5 · Daytime</span>
@@ -58,15 +58,15 @@
           </div>
         </div>
         <div class="hud-actions">
-          <span id="conn-pill" class="icon-pill" title="Hub sync status">
+          <span id="conn-pill" class="icon-pill" style="cursor: pointer" title="Tap to resync with Experimenter Console">
             <span id="conn-dot" class="conn-dot"></span>
             <span id="conn-text">Live</span>
           </span>
           <button id="btn-demo-drawer" class="icon-pill" style="display: none" title="Standalone preview controls">
             🎮 Demo
           </button>
-          <button id="btn-replay" class="icon-pill" title="Replay spoken prompt" style="display: none">
-            🔊 Replay
+          <button id="btn-replay" class="icon-pill" title="Replay original instruction" style="display: none">
+            ↺ Replay
           </button>
         </div>
       </div>
@@ -105,6 +105,13 @@
           <span>🔊</span>
           <span>Tap to Enable Voice &amp; Sound</span>
         </button>
+
+        <div id="complete-banner" class="complete-banner">
+          <div id="complete-title" class="complete-banner-title">🎉 Experience Complete</div>
+          <div id="complete-sub" class="complete-banner-sub">
+            You have reached the end of the experience. Thank you for caring for Mr. Basil!
+          </div>
+        </div>
 
         <div id="speaking-pill" class="speaking-pill">
           <span>🎙️</span>

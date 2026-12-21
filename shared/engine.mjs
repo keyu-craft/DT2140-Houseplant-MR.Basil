@@ -209,6 +209,14 @@ export function processCubePlacement(state, rawResource, source = 'sensor', mark
     };
   }
 
+  if (state.status === 'completed') {
+    return {
+      ok: true,
+      ignored: true,
+      reason: 'Experience is complete — click Reset or Start Round for the next session.'
+    };
+  }
+
   const daySpec = getCurrentDaySpec(state);
   const sonificationMap = {
     water: 'water_success',

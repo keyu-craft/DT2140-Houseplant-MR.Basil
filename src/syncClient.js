@@ -23,21 +23,55 @@ import {
 } from '../shared/engine.mjs';
 
 const STORAGE_KEY = 'houseplant_lab_static_state_v4';
+const SENDER_ID_KEY = 'houseplant_sender_id_v1';
 const CHANNEL_NAME = 'houseplant_lab_sync_v4';
 const DEFAULT_ROOM = 'dt2140g12';
 const CLOUD_PREFIX = 'houseplant_mrbasil_';
 
-function loadStaticState() {
+function isInIframe() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return JSON.parse(raw);
+    return typeof window !== 'undefined' && window.self !== window.top;
   } catch {
-    // ignore
+    return false;
+  }
+}
+
+function normalizeRoomId(raw) {
+  return (
+    String(raw || '')
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9_-]/g, '')
+      .slice(0, 24) || DEFAULT_ROOM
+  );
+}
+
+function getOrCreateTabSenderId() {
+  try {
+    const existing = sessionStorage.getItem(SENDER_ID_KEY);
+    if (existing) return existing;
+    const fresh = `c_${Math.random().toString(36).slice(2, 10)}`;
+    sessionStorage.setItem(SENDER_ID_KEY, fresh);
+    return fresh;
+  } catch {
+    return `c_${Math.random().toString(36).slice(2, 10)}`;
+  }
+}
+
+function loadStaticState(allowStorage = true) {
+  if (allowStorage && !isInIframe()) {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch {
+      // ignore
+    }
   }
   return createInitialState('CLOUD_ROOM');
 }
 
-function saveStaticState(st) {
+function saveStaticState(st, allowStorage = true) {
+  if (!allowStorage || isInIframe()) return;
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(st));
   } catch {
@@ -52,8 +86,14 @@ export class SyncClient {
     this.hubBase = this.resolveHubBase();
     this.roomId = this.resolveRoomId();
     this.cloudTopic = `${CLOUD_PREFIX}${this.roomId}`;
-    this.senderId = `c_${Math.random().toString(36).slice(2, 9)}`;
+    // Persist senderId per browser tab so refreshing /admin never self-conflicts!
+    this.senderId = getOrCreateTabSenderId();
+    this.controllerMountedAt = Date.now();
     this.seenMsgIds = new Set();
+    this.hasReceivedLiveState = false;
+    this.requestStateRetryTimer = null;
+    this.respondStateTimer = null;
+    this.pushStateOnOpen = false;
 
     this.listeners = {
       state: new Set(),
@@ -73,16 +113,22 @@ export class SyncClient {
     this.pollTimer = null;
     this.bc = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(CHANNEL_NAME) : null;
     this.staticTimers = [];
-    this.currentState = loadStaticState();
+    // Only the authoritative /admin controller loads/persists localStorage state!
+    // Displays (/plant, /prompt, /camera) always start clean and sync live state from /admin.
+    this.currentState = loadStaticState(this.isController);
   }
 
   switchRoom(rawRoom) {
-    const clean = String(rawRoom || DEFAULT_ROOM).trim().toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 24) || DEFAULT_ROOM;
+    const clean = normalizeRoomId(rawRoom);
     if (clean === this.roomId) return clean;
     this.roomId = clean;
     this.cloudTopic = `${CLOUD_PREFIX}${this.roomId}`;
+    this.controllerMountedAt = Date.now();
+    this.hasReceivedLiveState = false;
     try {
-      localStorage.setItem('houseplant_cloud_room', clean);
+      if (!isInIframe()) {
+        localStorage.setItem('houseplant_cloud_room', clean);
+      }
       const url = new URL(window.location.href);
       if (clean === DEFAULT_ROOM) url.searchParams.delete('room');
       else url.searchParams.set('room', clean);
@@ -92,10 +138,37 @@ export class SyncClient {
     }
     this.seenMsgIds.clear();
     if (this.mode === 'cloud') {
+      this.pushStateOnOpen = this.isController;
       this.connectCloudWs(false);
     }
     this.emit('state', this.currentState);
     return clean;
+  }
+
+  takeOverRoom() {
+    if (!this.isController) return;
+    this.controllerMountedAt = Date.now();
+    this.seenMsgIds.clear();
+    if (this.mode === 'cloud') {
+      this.publishCloud({
+        event: 'controller_takeover',
+        payload: { state: this.currentState }
+      });
+    }
+  }
+
+  forceResync() {
+    this.seenMsgIds.clear();
+    this.hasReceivedLiveState = false;
+    if (this.mode === 'hub') {
+      this.emit('connection', { ok: false, mode: 'hub', label: 'Syncing…' });
+      this.fetchHubState();
+      return;
+    }
+    if (this.mode === 'cloud') {
+      this.emit('connection', { ok: false, mode: 'cloud', label: 'Syncing…' });
+      this.connectCloudWs(false);
+    }
   }
 
   resolveHubBase() {
@@ -120,12 +193,16 @@ export class SyncClient {
       const params = new URLSearchParams(window.location.search);
       const r = params.get('room');
       if (r) {
-        const clean = r.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 24) || DEFAULT_ROOM;
-        localStorage.setItem('houseplant_cloud_room', clean);
+        const clean = normalizeRoomId(r);
+        if (!isInIframe()) {
+          localStorage.setItem('houseplant_cloud_room', clean);
+        }
         return clean;
       }
-      const saved = localStorage.getItem('houseplant_cloud_room');
-      if (saved) return saved;
+      if (!isInIframe()) {
+        const saved = localStorage.getItem('houseplant_cloud_room');
+        if (saved) return normalizeRoomId(saved);
+      }
     } catch {
       // ignore
     }
@@ -233,7 +310,7 @@ export class SyncClient {
 
   startCloudSync() {
     this.emit('connection', { ok: true, mode: 'cloud', label: 'Connecting…' });
-    this.currentState = loadStaticState();
+    this.currentState = loadStaticState(this.isController);
     this.emit('state', this.currentState);
 
     // Same-browser fast path (/demo split-screen)
@@ -268,6 +345,10 @@ export class SyncClient {
   }
 
   connectCloudWs(isReconnect = false) {
+    if (this.requestStateRetryTimer) {
+      clearTimeout(this.requestStateRetryTimer);
+      this.requestStateRetryTimer = null;
+    }
     if (this.ws) {
       try {
         this.ws.onclose = null;
@@ -289,6 +370,15 @@ export class SyncClient {
       // When a Phone or Secondary Display joins, ask /admin for the latest state immediately!
       if (!this.isController) {
         this.publishCloud({ event: 'request_state' });
+        // Retry once after 1.8s if /admin hasn't replied yet (e.g., cold network wakeup)
+        this.requestStateRetryTimer = setTimeout(() => {
+          if (this.ws === ws && !this.hasReceivedLiveState) {
+            this.publishCloud({ event: 'request_state' });
+          }
+        }, 1800);
+      } else if (this.pushStateOnOpen) {
+        this.pushStateOnOpen = false;
+        this.publishCloud({ event: 'state', payload: this.currentState });
       }
     };
 
@@ -325,11 +415,19 @@ export class SyncClient {
   }
 
   async publishCloud(msg) {
+    // Hard safety guard: non-controllers may ONLY publish 'request_state' or 'action', never 'state'/'bundle'!
+    if (!this.isController && ['state', 'bundle', 'controller_takeover'].includes(msg.event)) {
+      return;
+    }
+
+    const now = Date.now();
     const packet = {
       ...msg,
       roomId: this.roomId,
       senderId: this.senderId,
-      msgId: `${this.senderId}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`
+      fromController: this.isController,
+      sentAt: now,
+      msgId: `${this.senderId}_${now}_${Math.random().toString(36).slice(2, 6)}`
     };
     this.seenMsgIds.add(packet.msgId);
     if (this.seenMsgIds.size > 300) {
@@ -350,6 +448,11 @@ export class SyncClient {
     if (packet.event === 'state' && packet.payload) {
       wirePacket = { ...packet, payload: this.compactStateForWire(packet.payload) };
     } else if (packet.event === 'bundle' && packet.payload?.state) {
+      wirePacket = {
+        ...packet,
+        payload: { ...packet.payload, state: this.compactStateForWire(packet.payload.state) }
+      };
+    } else if (packet.event === 'controller_takeover' && packet.payload?.state) {
       wirePacket = {
         ...packet,
         payload: { ...packet.payload, state: this.compactStateForWire(packet.payload.state) }
@@ -376,20 +479,24 @@ export class SyncClient {
 
   handleIncomingRelayMessage(msg) {
     if (!msg || !msg.event) return;
-    if (msg.roomId && msg.roomId !== this.roomId) return;
+    if (msg.roomId && normalizeRoomId(msg.roomId) !== this.roomId) return;
     if (msg.senderId === this.senderId) return;
     if (msg.msgId && this.seenMsgIds.has(msg.msgId)) return;
     if (msg.msgId) this.seenMsgIds.add(msg.msgId);
 
     if (msg.event === 'request_state') {
       if (this.isController) {
-        const st = loadStaticState();
-        this.publishCloud({ event: 'state', payload: st });
+        // Slight 120ms coalesce so phone + secondary display joining together trigger one clean broadcast
+        if (this.respondStateTimer) clearTimeout(this.respondStateTimer);
+        this.respondStateTimer = setTimeout(() => {
+          this.respondStateTimer = null;
+          this.publishCloud({ event: 'state', payload: this.currentState });
+        }, 120);
       }
       return;
     }
 
-    // Remote action from Phone (Replay/ACK), Secondary Display (ACK), or Camera!
+    // Remote action from Phone (Replay/ACK), Secondary Display (Replay/ACK), or Camera!
     if (msg.event === 'action' && msg.endpoint) {
       if (this.isController) {
         this.handleLocalEngineAction(msg.endpoint, msg.body || {});
@@ -397,17 +504,42 @@ export class SyncClient {
       return;
     }
 
-    // Detect if a second /admin controller is active in the same room!
+    // Explicit room takeover by another /admin controller
+    if (msg.event === 'controller_takeover') {
+      if (this.isController) {
+        if (msg.sentAt && msg.sentAt < this.controllerMountedAt - 2000) return;
+        this.emit('conflict', {
+          otherSenderId: msg.senderId,
+          roomId: this.roomId,
+          reason: 'taken_over'
+        });
+      } else if (msg.payload?.state) {
+        this.hasReceivedLiveState = true;
+        this.currentState = msg.payload.state;
+        this.emit('state', msg.payload.state);
+      }
+      return;
+    }
+
+    // Detect if a genuine second /admin controller is active right now in the same room!
+    // Ignore stale cached messages from before this tab opened (ntfy ?since=10s) and ignore non-controllers.
     if (this.isController && (msg.event === 'state' || msg.event === 'bundle')) {
-      this.emit('conflict', { otherSenderId: msg.senderId, roomId: this.roomId });
+      if (msg.fromController === false) return;
+      if (msg.sentAt && msg.sentAt < this.controllerMountedAt - 2000) return;
+      this.emit('conflict', {
+        otherSenderId: msg.senderId,
+        roomId: this.roomId,
+        reason: 'active_peer'
+      });
       return; // Do NOT let another /admin overwrite our authoritative controller state!
     }
 
     if (msg.event === 'bundle' && msg.payload) {
       const { state, feedback, overnight, prompt } = msg.payload;
       if (state) {
+        this.hasReceivedLiveState = true;
         this.currentState = state;
-        saveStaticState(state);
+        // Displays NEVER overwrite controller localStorage!
         this.emit('state', state);
       }
       if (feedback) this.emit('feedback', feedback);
@@ -417,8 +549,8 @@ export class SyncClient {
     }
 
     if (msg.event === 'state' && msg.payload) {
+      this.hasReceivedLiveState = true;
       this.currentState = msg.payload;
-      saveStaticState(msg.payload);
       this.emit('state', msg.payload);
       return;
     }
@@ -437,7 +569,7 @@ export class SyncClient {
     st.serverNow = Date.now();
     st.logsCount = (st.logs || []).length;
     this.currentState = st;
-    saveStaticState(st);
+    saveStaticState(st, this.isController);
     this.emit('state', st);
   }
 
@@ -445,12 +577,14 @@ export class SyncClient {
     st.serverNow = Date.now();
     st.logsCount = (st.logs || []).length;
     this.currentState = st;
-    saveStaticState(st);
+    saveStaticState(st, this.isController);
     this.emit('state', st);
     if (extras.feedback) this.emit('feedback', extras.feedback);
     if (extras.overnight) this.emit('overnight', extras.overnight);
     if (extras.prompt) this.emit('prompt', extras.prompt);
-    this.publishCloud({ event: 'bundle', payload: { state: st, ...extras } });
+    if (this.isController) {
+      this.publishCloud({ event: 'bundle', payload: { state: st, ...extras } });
+    }
   }
 
   broadcastCloud(event, payload) {
@@ -459,7 +593,9 @@ export class SyncClient {
       return;
     }
     this.emit(event, payload);
-    this.publishCloud({ event, payload });
+    if (this.isController) {
+      this.publishCloud({ event, payload });
+    }
   }
 
   // ===================== UNIFIED ACTIONS =====================
@@ -475,8 +611,9 @@ export class SyncClient {
     }
 
     // In Cloud Mode:
-    // - Controller (/admin) or explicit standalone phone demo (`localDirect`) executes engine & broadcasts!
-    // - Displays (/plant, /prompt) forward Replay/ACK actions to /admin over the Cloud Room!
+    // - Controller (/admin) executes engine & broadcasts to the Cloud Room.
+    // - Standalone localDirect preview (?demo=1 on phone) executes locally ONLY (never broadcasts to Cloud Room!).
+    // - Displays (/plant, /prompt, /camera) forward Replay/ACK/Cube actions to /admin over the Cloud Room!
     if (this.isController || localDirect) {
       return this.handleLocalEngineAction(endpoint, body);
     }
@@ -489,7 +626,7 @@ export class SyncClient {
       ? logsOverride
       : Array.isArray(this.currentState?.logs) && this.currentState.logs.length > 0
         ? this.currentState.logs
-        : loadStaticState().logs || [];
+        : loadStaticState(this.isController).logs || [];
 
     const filtered = sessionId ? sourceLogs.filter((row) => row.sessionId === sessionId) : sourceLogs;
     const rows = filtered.length > 0 ? filtered : sourceLogs;
@@ -518,7 +655,8 @@ export class SyncClient {
   }
 
   handleLocalEngineAction(endpoint, body) {
-    const st = loadStaticState();
+    const st = this.currentState || loadStaticState(this.isController);
+    if (!Array.isArray(st.logs)) st.logs = [];
 
     const goToDay = (index) => {
       this.clearStaticTimers();
@@ -575,7 +713,7 @@ export class SyncClient {
     }
 
     if (endpoint === '/api/control/replay') {
-      if (st.activePrompt) {
+      if (st.activePrompt && st.status !== 'completed') {
         if (st.dayTiming && !st.dayTiming.completed && !st.activePrompt.isNightClear) {
           st.dayTiming.replayCount += 1;
         }
