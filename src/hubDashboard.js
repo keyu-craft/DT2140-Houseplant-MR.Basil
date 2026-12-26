@@ -177,7 +177,10 @@ export function renderRosterTableHtml(data) {
         rowBg = 'background:#fffbeb';
       }
       const modeStr = count ? rec.completedModes.join(' + ') : 'BG submitted';
-      detail = `${modeStr} · ${formatLocalTime(rec.lastActivityAt)}`;
+      const noteHtml = rec.note
+        ? `<div style="margin-top:2px;color:#92400e;font-size:11.5px">📝 ${rec.note}</div>`
+        : '';
+      detail = `${modeStr} · ${formatLocalTime(rec.lastActivityAt)}${noteHtml}`;
     } else if (plan.pid === nextPlan.pid) {
       statusBadge = `<span class="badge badge-blue">👉 Next Up</span>`;
       rowBg = 'background:#eff6ff';

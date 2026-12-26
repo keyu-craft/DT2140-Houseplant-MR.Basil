@@ -4,6 +4,17 @@ const FORM_IDS = {
   post: 'BE15Y7'
 };
 
+// Audit-safe PID remapping for Dec 21 submissions where teammate accidentally typed P03/P04
+// (Raw Tally records are preserved untouched; actual orders matched P06 Speech->Text & P07 Text->Speech)
+const SUBMISSION_PID_OVERRIDES = {
+  Qo667V1: { pid: 'P06', note: 'Re-mapped from raw Tally "P03" (Dec 21)' }, // Background
+  PRaa6WB: { pid: 'P06', note: 'Re-mapped from raw Tally "P03" (Dec 21)' }, // Post Speech
+  PRaaEpb: { pid: 'P06', note: 'Re-mapped from raw Tally "P03" (Dec 21)' }, // Post Text
+  '8N00JKO': { pid: 'P07', note: 'Re-mapped from raw Tally "P04" (Dec 21)' }, // Background
+  q522oad: { pid: 'P07', note: 'Re-mapped from raw Tally "P04" (Dec 21)' }, // Post Text
+  J1NNeOd: { pid: 'P07', note: 'Re-mapped from raw Tally "P04" (Dec 21)' } // Post Speech
+};
+
 function maskName(raw) {
   const s = String(raw || '').trim();
   if (!s) return 'Anonymous';
@@ -87,7 +98,8 @@ export default async function handler(req, res) {
           pid,
           hasBackground: false,
           completedModes: [],
-          lastActivityAt: null
+          lastActivityAt: null,
+          note: null
         };
       }
       return participants[pid];
@@ -95,10 +107,12 @@ export default async function handler(req, res) {
 
     for (const s of bgData.submissions || []) {
       if (!s.isCompleted) continue;
-      const pid = normalizePid(findAnswer(s.responses, 'A482Y0'));
+      const ov = SUBMISSION_PID_OVERRIDES[s.id];
+      const pid = ov ? ov.pid : normalizePid(findAnswer(s.responses, 'A482Y0'));
       if (!pid) continue;
       const entry = ensure(pid);
       entry.hasBackground = true;
+      if (ov?.note) entry.note = ov.note;
       if (!entry.lastActivityAt || s.submittedAt > entry.lastActivityAt) {
         entry.lastActivityAt = s.submittedAt;
       }
@@ -106,12 +120,14 @@ export default async function handler(req, res) {
 
     for (const s of postData.submissions || []) {
       if (!s.isCompleted) continue;
-      const pid = normalizePid(findAnswer(s.responses, '1NEdYQ'));
+      const ov = SUBMISSION_PID_OVERRIDES[s.id];
+      const pid = ov ? ov.pid : normalizePid(findAnswer(s.responses, '1NEdYQ'));
       if (!pid) continue;
       const modeRaw = findAnswer(s.responses, 'M65N2p');
       const modeStr = (Array.isArray(modeRaw) ? modeRaw.join(' ') : String(modeRaw || '')).toLowerCase();
       const mode = modeStr.includes('speech') ? 'spoken' : modeStr.includes('text') ? 'written' : null;
       const entry = ensure(pid);
+      if (ov?.note) entry.note = ov.note;
       if (mode && !entry.completedModes.includes(mode)) {
         entry.completedModes.push(mode);
       }
