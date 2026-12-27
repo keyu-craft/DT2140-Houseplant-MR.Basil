@@ -177,8 +177,8 @@ function applyAutoPid({ force = false, state = latestStateRef } = {}) {
     const doneNice = suggestion.doneMode === 'spoken' ? 'Spoken' : 'Written';
     const remNice = suggestion.remainingMode === 'spoken' ? 'Spoken (Set B)' : 'Written (Set B)';
     pidAutoHint.innerHTML = `
-      🔁 <strong>${suggestion.pid}</strong> finished ${doneNice} (1/2) — next: <strong>${remNice}</strong>
-      · <button id="btn-skip-next-pid" type="button" style="background:none;border:none;color:#1b6b3a;text-decoration:underline;font-size:11.5px;padding:0;font-weight:700">Use ${suggestion.nextAfterPid}</button>
+      <strong>${suggestion.pid}</strong> finished ${doneNice} (1/2) — next: <strong>${remNice}</strong>
+      · <button id="btn-skip-next-pid" type="button" class="link-btn">Use ${suggestion.nextAfterPid}</button>
     `;
     document.getElementById('btn-skip-next-pid')?.addEventListener('click', () => {
       if (pidInput) {
@@ -187,7 +187,7 @@ function applyAutoPid({ force = false, state = latestStateRef } = {}) {
       }
     });
   } else {
-    pidAutoHint.innerHTML = `✨ Auto-default: <strong>${suggestion.pid}</strong> (${suggestion.lastCompletedPid} done · ${sourceLabel} · ${suggestion.plan.shortOrder})`;
+    pidAutoHint.innerHTML = `Suggested: <strong>${suggestion.pid}</strong> (${suggestion.lastCompletedPid} done · ${sourceLabel} · ${suggestion.plan.shortOrder})`;
   }
 }
 
@@ -221,11 +221,11 @@ async function openRoomQrModal() {
   const origin = window.location.origin;
   const qs = `?room=${encodeURIComponent(sync.roomId)}`;
   const items = [
-    { badge: '📱 Phone · 3D Plant (WoZ Required)', cls: 'badge-blue', url: `${origin}/plant${qs}` },
-    { badge: '📺 Secondary · Written (WoZ Required)', cls: 'badge-amber', url: `${origin}/prompt${qs}` },
-    { badge: '📷 Box Camera (Optional CV Backup)', cls: 'badge-green', url: `${origin}/camera${qs}` }
+    { badge: 'Phone · 3D Plant', cls: 'badge-blue', url: `${origin}/plant${qs}` },
+    { badge: 'Second screen · Written', cls: 'badge-amber', url: `${origin}/prompt${qs}` },
+    { badge: 'Box Camera (optional)', cls: 'badge-green', url: `${origin}/camera${qs}` }
   ];
-  roomQrHeading.textContent = `📱 Scan Device QRs · Room "${sync.roomId}"`;
+  roomQrHeading.textContent = `Scan Device QRs · Room "${sync.roomId}"`;
   roomQrGrid.innerHTML = '<div class="qr-card">Generating QRs…</div>';
   roomQrModal.style.display = 'flex';
 
@@ -238,7 +238,7 @@ async function openRoomQrModal() {
       <div class="qr-card">
         <div class="badge ${it.cls}">${it.badge}</div>
         <img src="${qrs[i]}" alt="${it.badge}" style="width:170px;height:170px" />
-        <div style="font-size:11.5px;word-break:break-all"><code>${it.url}</code></div>
+        <div><code>${it.url}</code></div>
       </div>`
     )
     .join('');
@@ -273,13 +273,13 @@ sync.on('conflict', ({ roomId, reason }) => {
   conflictBanner.style.display = 'block';
   const msg =
     reason === 'taken_over'
-      ? `⚠️ <strong>Another <code>/admin</code> tab took over room <code>${roomId}</code>.</strong> Close this tab, or switch to a fresh private room.`
-      : `⚠️ <strong>Conflict detected!</strong> Another active <code>/admin</code> tab (or teammate) is controlling room <code>${roomId}</code>.`;
+      ? `<strong>Another <code>/admin</code> tab took over room <code>${roomId}</code>.</strong> Close this tab, or switch to a fresh private room.`
+      : `<strong>Conflict detected!</strong> Another active <code>/admin</code> tab (or teammate) is controlling room <code>${roomId}</code>.`;
   conflictBanner.innerHTML = `
     <div>${msg}</div>
     <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
-      <button id="btn-conflict-takeover" class="btn btn-primary" style="padding:5px 11px;font-size:12px">👑 Take Over This Room</button>
-      <button id="btn-conflict-fresh" class="btn btn-outline" style="padding:5px 11px;font-size:12px;background:#fff">✨ Fresh Private Room &amp; Show QRs</button>
+      <button id="btn-conflict-takeover" class="btn btn-primary btn-small">Take Over This Room</button>
+      <button id="btn-conflict-fresh" class="btn btn-outline btn-small">Fresh Private Room &amp; Show QRs</button>
     </div>
   `;
   document.getElementById('btn-conflict-takeover')?.addEventListener('click', () => {
@@ -326,7 +326,7 @@ function triggerRoundCsvDownload(s, isAuto = false) {
   });
   lastAutoCsvInfo = { sessionId: s.sessionId, filename: res.filename, count: res.count };
   if (autoCsvBanner) {
-    autoCsvBanner.textContent = `${isAuto ? '📥 Auto-downloaded' : '⬇️ Downloaded'}: ${res.filename} (${res.count} rows)`;
+    autoCsvBanner.textContent = `${isAuto ? 'Auto-downloaded' : 'Downloaded'}: ${res.filename} (${res.count} rows)`;
   }
 }
 
@@ -374,15 +374,15 @@ document.querySelectorAll('[data-cube]').forEach((btn) => {
 function renderState(s) {
   if (!s) return;
   latestStateRef = s;
-  const modeTag = sync.mode === 'cloud' ? `CLOUD SYNC (${sync.roomId})` : 'LIVE HUB';
+  const modeTag = sync.mode === 'cloud' ? `Cloud sync (${sync.roomId})` : 'Live hub';
   const isCompleted = s.status === 'completed';
   const isPractice = s.scenarioId === 'mvp_2day' || String(s.participantId || '').toUpperCase() === 'PRACTICE';
 
   if (isCompleted) {
     liveStatus.className = 'badge badge-complete';
-    liveStatus.textContent = `${modeTag} · ${isPractice ? '✅ PRACTICE COMPLETE' : '🎉 EXPERIENCE COMPLETE'} · ${s.condition}`;
+    liveStatus.textContent = `${modeTag} · ${isPractice ? 'PRACTICE COMPLETE' : 'EXPERIENCE COMPLETE'} · ${s.condition}`;
   } else {
-    liveStatus.className = 'badge badge-green';
+    liveStatus.className = 'badge badge-green has-dot';
     liveStatus.textContent = `${modeTag} · ${s.status.toUpperCase()} · ${s.condition}`;
   }
 
@@ -402,7 +402,7 @@ function renderState(s) {
     btnCubeNutrients.disabled = lockedForCubes || r.nutrients <= 0;
 
     if (isCompleted) {
-      boxContents.textContent = '✅ Experience complete — click "Reset" or "Start Round" for the next participant.';
+      boxContents.textContent = 'Experience complete — click "Reset" or "Start Round" for the next participant.';
     } else {
       const placedList = s.boxInventory.cubesOnBox.map((c) => c.resource).join(', ');
       boxContents.textContent = placedList
@@ -413,7 +413,7 @@ function renderState(s) {
 
   btnClearBox.classList.toggle('pulse', s.status === 'awaiting_clear');
   btnClearBox.textContent = isCompleted
-    ? '✅ Experience Complete (Cube Controls Locked)'
+    ? 'Experience Complete (Cube Controls Locked)'
     : s.status === 'awaiting_clear'
       ? '🌙 NIGHTTIME: Click Once All Cubes Are Removed → Grow Overnight!'
       : '🌙 Remove All Cubes from Box (Clear Box / Reset Daily Tray)';
@@ -426,7 +426,7 @@ function renderState(s) {
       <div style="margin-top:4px">Ask participant to remove all cubes from the transparent box. Camera auto-advances via <code>/api/box/cleared</code>, or click the pulsing blue Night button below.</div>
     `;
   } else if (s.status === 'overnight') {
-    liveInfo.innerHTML = `✨ <strong>Overnight Growth…</strong> Advancing to Day ${s.plant.day + 1} with fresh 6-cube inventory.`;
+    liveInfo.innerHTML = `<strong>Overnight Growth…</strong> Advancing to Day ${s.plant.day + 1} with fresh 6-cube inventory.`;
   } else if (isCompleted) {
     const inIframe = window.self !== window.top;
     if (!isPractice && !inIframe && s.sessionId && !recordedCompletionSessions.has(s.sessionId)) {
@@ -460,26 +460,26 @@ function renderState(s) {
       const nextHintPid = computeNextPidSuggestion().pid;
       liveInfo.innerHTML = `
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-          <span class="badge badge-complete">✅ STATUS: PRACTICE COMPLETE</span>
+          <span class="badge badge-complete">STATUS: PRACTICE COMPLETE</span>
           <strong>2-Day Combined Practice Finished</strong>
         </div>
-        <div style="margin-top:6px;color:#1f4d30">Next: switch Scenario to <strong>5-Day Full Study</strong>, confirm <strong>Participant ID</strong> (auto-suggested: <code>${nextHintPid}</code>), pick Condition 1, and click <strong>Clear Logs</strong> before starting!</div>
+        <div style="margin-top:6px">Next: switch Scenario to <strong>5-Day Full Study</strong>, confirm <strong>Participant ID</strong> (auto-suggested: <code>${nextHintPid}</code>), pick Condition 1, and click <strong>Clear Logs</strong> before starting!</div>
       `;
     } else {
       const savedNote =
         lastAutoCsvInfo && lastAutoCsvInfo.sessionId === s.sessionId
-          ? `<div style="margin-top:6px;color:#1f6e3d;font-weight:700">📥 Auto-saved: <code>${lastAutoCsvInfo.filename}</code> (${lastAutoCsvInfo.count} rows)</div>`
+          ? `<div style="margin-top:6px;font-weight:700;color:var(--accent)">Auto-saved: <code>${lastAutoCsvInfo.filename}</code> (${lastAutoCsvInfo.count} rows)</div>`
           : '';
 
       liveInfo.innerHTML = `
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-          <span class="badge badge-complete">🎉 STATUS: EXPERIENCE COMPLETE</span>
+          <span class="badge badge-complete">STATUS: EXPERIENCE COMPLETE</span>
           <span>Session <code>${s.sessionId}</code> finished.</span>
         </div>
         ${savedNote}
         <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
-          <button id="btn-redownload-round" class="btn btn-primary" style="padding:5px 10px;font-size:12px">⬇️ Download This Round CSV</button>
-          <button id="btn-complete-reset" class="btn btn-outline" style="padding:5px 10px;font-size:12px;background:#fff">↺ Reset for Next Participant</button>
+          <button id="btn-redownload-round" class="btn btn-primary btn-small">Download This Round CSV</button>
+          <button id="btn-complete-reset" class="btn btn-outline btn-small">Reset for Next Participant</button>
         </div>
       `;
       document.getElementById('btn-redownload-round')?.addEventListener('click', () => triggerRoundCsvDownload(s, false));
@@ -493,7 +493,7 @@ function renderState(s) {
   } else if (s.activePrompt && s.recipe) {
     const t = s.dayTiming;
     const { required, collected } = s.recipe;
-    const onsetReady = t && t.promptOnsetTs ? '✅ ACKed' : '⏳ waiting ACK';
+    const onsetReady = t && t.promptOnsetTs ? 'received' : 'waiting';
     liveInfo.innerHTML = `
       <div><strong>${s.activePrompt.stageLabel || 'Day ' + s.plant.day}</strong> (${s.plant.day}/${s.plant.totalDays}) · Onset Clock: ${onsetReady}</div>
       <div style="margin-top:5px">
@@ -501,10 +501,10 @@ function renderState(s) {
         <strong>💧 Water ${collected.water}/${required.water}</strong> ·
         <strong>☀️ Light ${collected.light}/${required.light}</strong> ·
         <strong>🌱 Nutrients ${collected.nutrients}/${required.nutrients}</strong>
-        ${t ? ` · ❌ Wrong: <strong>${t.wrongPlacements}</strong> · 🔊 Replays: <strong>${t.replayCount}</strong>` : ''}
+        ${t ? ` · Wrong: <strong>${t.wrongPlacements}</strong> · Replays: <strong>${t.replayCount}</strong>` : ''}
       </div>
-      <div style="margin-top:5px; color:#2b4a35">Prompt: <em>"${s.activePrompt.text}"</em></div>
-      <div style="margin-top:4px; font-size:12px; color:#54635b">🎯 Learning Objective: ${s.activePrompt.learningObjective || ''}</div>
+      <div style="margin-top:5px">Prompt: "${s.activePrompt.text}"</div>
+      <div class="objective" style="margin-top:4px">Learning Objective: ${s.activePrompt.learningObjective || ''}</div>
     `;
   }
 
@@ -519,30 +519,30 @@ function renderState(s) {
     .reverse()
     .map(
       (row) => `
-      <tr style="${
+      <tr class="${
         row.sensorError
-          ? 'background:#fff4f3;opacity:0.7'
+          ? 'row-flagged'
           : row.rowType === 'wrong_attempt'
-            ? 'background:#fffaf0'
+            ? 'row-wrong'
             : ''
       }">
         <td>${row.logIndex + 1}</td>
-        <td><span class="badge" style="padding:2px 7px;font-size:11px">${
-          row.rowType === 'wrong_attempt' ? '❌ wrong' : '✅ done'
+        <td><span>${
+          row.rowType === 'wrong_attempt' ? 'Wrong' : 'Done'
         }</span></td>
         <td>${row.participantId}</td>
         <td>${row.condition}</td>
         <td>D${row.day}</td>
         <td><strong>${row.requiredRecipe}</strong></td>
         <td>${row.placedResource}</td>
-        <td>${row.firstPlacementCorrect ? '✅' : '❌'}</td>
+        <td>${row.firstPlacementCorrect ? 'Yes' : '<strong>No</strong>'}</td>
         <td><strong>${row.wrongPlacements}</strong></td>
         <td>${row.replayCount}</td>
         <td>${row.rtFirstMs !== null && row.rtFirstMs !== undefined ? (row.rtFirstMs / 1000).toFixed(2) + 's' : '—'}</td>
         <td><strong>${row.rtCompleteMs !== null && row.rtCompleteMs !== undefined ? (row.rtCompleteMs / 1000).toFixed(2) + 's' : '—'}</strong></td>
         <td>
-          <button class="btn ${row.sensorError ? 'btn-danger' : 'btn-outline'}" style="padding:4px 8px;font-size:11px" data-flag="${row.logIndex}">
-            ${row.sensorError ? '⚠ Sensor Miss' : 'Flag Sensor'}
+          <button class="btn btn-small ${row.sensorError ? 'btn-danger' : 'btn-outline'}" data-flag="${row.logIndex}">
+            ${row.sensorError ? 'Sensor Miss' : 'Flag Sensor'}
           </button>
         </td>
       </tr>

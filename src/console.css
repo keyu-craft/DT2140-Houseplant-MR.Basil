@@ -1,0 +1,429 @@
+/* Experimenter-facing pages only: Hub (/), Survey (/survey) and Admin (/admin).
+   Everything is scoped to .console so the participant screens (/plant, /prompt)
+   keep the exact appearance used in the study.
+
+   Rules
+   - One accent (green). Filled green = the main action on the page.
+   - Green panel = words the experimenter says aloud.
+   - Red and amber appear only when something needs attention.
+   - Blue / yellow / brown belong to the cubes and nothing else.
+   - Four text sizes: 26 page title, 18 section title, 15 body, 13 detail. */
+
+.console {
+  --bg: #f6f7f5;
+  --surface: #ffffff;
+  --surface-muted: #f1f3f0;
+  --ink: #18221d;
+  --ink-muted: #56635b;
+  --border: #dfe4df;
+  --accent: #1f6b3a;
+  --accent-hover: #185730;
+  --accent-soft: #edf5ef;
+  --warn: #855a00;
+  --warn-soft: #fdf5e2;
+  --stop: #a82b27;
+  --stop-soft: #fcefee;
+  --radius: 14px;
+  --shadow: none;
+  --text-title: 26px;
+  --text-section: 18px;
+  --text-body: 15px;
+  --text-detail: 13px;
+  height: auto;
+  min-height: 100%;
+  font-size: var(--text-body);
+  line-height: 1.55;
+}
+
+.console h1 { font-size: var(--text-title); line-height: 1.25; letter-spacing: -0.01em; }
+.console h2,
+.console h3 { font-size: var(--text-section); line-height: 1.35; font-weight: 700; }
+.console p { color: var(--ink-muted); }
+.console strong { font-weight: 650; }
+.console .note { font-size: var(--text-detail); color: var(--ink-muted); line-height: 1.5; }
+
+.console code {
+  font-family: inherit;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.console a:not(.btn):not(.card) { color: var(--accent); text-underline-offset: 2px; }
+
+.console :is(a, button, input, select):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ---------- Buttons (links and buttons look the same) ---------- */
+.console .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-decoration: none;
+}
+.console .btn:hover:not(:disabled) { opacity: 1; background: var(--surface-muted); }
+.console .btn-primary,
+.console .btn-primary:hover:not(:disabled) {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.console .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+.console .btn-danger { background: var(--surface); border-color: #ecc9c7; color: var(--stop); }
+.console .btn-danger:hover:not(:disabled) { background: var(--stop-soft); }
+.console .btn-small { min-height: 32px; padding: 4px 10px; font-size: var(--text-detail); }
+.console .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* The night button keeps its own blue: the protocol refers to it by colour. */
+.console .btn-night,
+.console .btn-night:hover:not(:disabled) {
+  background: #2f3b7a;
+  border-color: #2f3b7a;
+  color: #fff;
+  min-height: 43px;
+}
+
+/* ---------- Status ---------- */
+.console .badge {
+  padding: 4px 10px;
+  border-radius: 10px;
+  font-size: var(--text-detail);
+  line-height: 1.35;
+  background: var(--surface-muted);
+  color: var(--ink-muted);
+}
+.console .badge-green { background: var(--accent-soft); color: var(--accent); }
+.console .badge-amber { background: var(--warn-soft); color: var(--warn); }
+.console .badge-complete {
+  background: var(--accent);
+  color: #fff;
+  border: 0;
+  box-shadow: none;
+}
+.console .status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+.console .status::before,
+.console .badge.has-dot::before {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.console .status-done { color: var(--accent); }
+.console .status-progress { color: var(--warn); }
+.console .status-next { color: var(--ink); font-weight: 700; }
+.console .status-next::before { background: var(--accent); }
+.console .status-open::before { background: transparent; box-shadow: inset 0 0 0 1.5px #b4beb7; }
+
+/* ---------- Page and section headers ---------- */
+.console .page-header { margin-bottom: 18px; }
+.console .page-header p { margin: 2px 0 10px; }
+.console .page-header-center { text-align: center; padding: 20px 0 26px; }
+.console .page-header-center p { margin: 6px auto 12px; }
+
+.console .card { padding: 22px; }
+.console .section { margin-bottom: 18px; }
+.console .section-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+/* ---------- Hub ---------- */
+.console .entry-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 0.15s ease;
+}
+.console .entry-card:hover { border-color: var(--accent); }
+.console .entry-card:hover .btn-primary { background: var(--accent-hover); }
+.console .entry-card h2 { margin: 10px 0 4px; font-size: 20px; }
+.console .device-strip { padding: 14px 22px; margin-bottom: 18px; }
+.console .device-strip p { margin-bottom: 10px; }
+
+/* ---------- Tables ---------- */
+.console .table-wrap { overflow-x: auto; }
+.console .data-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+@media (max-width: 720px) {
+  .console .data-table { min-width: 680px; }
+}
+.console .data-table th,
+.console .data-table td {
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: middle;
+}
+.console .data-table :is(th, td):first-child { white-space: nowrap; }
+.console .data-table th { font-size: var(--text-detail); font-weight: 600; color: var(--ink-muted); }
+.console .data-table tr:last-child td { border-bottom: 0; }
+.console .data-table .detail { font-size: var(--text-detail); color: var(--ink-muted); }
+.console .data-table .row-next td { background: var(--accent-soft); }
+.console .data-table .row-pilot td { color: var(--ink-muted); }
+
+/* ---------- Consent and next participant ---------- */
+.console .consent { padding: 16px; border: 1px solid var(--border); border-radius: 12px; }
+.console .consent-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+  color: var(--ink);
+}
+.console .consent-answers { display: flex; flex-wrap: wrap; gap: 8px; }
+.console .answer {
+  padding: 8px 14px;
+  border-radius: 10px;
+  font-weight: 700;
+  background: var(--surface-muted);
+  color: var(--ink-muted);
+}
+.console .answer-yes { background: var(--accent); color: #fff; }
+.console .answer-no { background: var(--stop); color: #fff; }
+.console .answer-ok { background: var(--accent-soft); color: var(--accent); }
+.console .consent-past { margin-top: 14px; font-size: var(--text-detail); color: var(--ink-muted); }
+.console .consent-past > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  padding: 6px 0;
+  border-top: 1px solid var(--border);
+}
+.console .is-no { color: var(--stop); }
+
+.console .next-pid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 16px;
+  padding: 12px 16px;
+  margin-bottom: 12px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+.console .next-pid code { margin: 0 10px 0 6px; font-size: var(--text-section); font-weight: 750; color: var(--accent); }
+
+.console .notice {
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--warn-soft);
+  color: var(--ink);
+  font-size: 14px;
+}
+
+/* ---------- QR codes ---------- */
+.console .qr-card { background: var(--surface); border-radius: 12px; }
+.console .qr-card .badge { padding: 0; background: none; color: var(--ink); font-size: 14px; }
+.console .qr-card code,
+.console .zoom-card code,
+.console .code-box {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-weight: 400;
+  color: var(--ink-muted);
+}
+.console .qr-card code { font-size: 12px; word-break: break-all; }
+.console .code-box { background: var(--surface-muted); margin-top: 14px; padding: 14px 16px; }
+.console .help { margin-top: 14px; font-size: 14px; color: var(--ink-muted); }
+.console .help strong { color: var(--ink); }
+.console .help ol { margin: 6px 0 0 20px; }
+.console .help li { margin-bottom: 4px; }
+
+/* ---------- Survey: protocol steps ---------- */
+.console .step-list { display: flex; flex-direction: column; gap: 16px; }
+.console .step-card {
+  display: grid;
+  grid-template-columns: 1fr 196px;
+  gap: 28px;
+  align-items: start;
+  padding: 22px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.console .step-card.no-qr { grid-template-columns: 1fr; }
+@media (max-width: 720px) {
+  .console .step-card { grid-template-columns: 1fr; }
+}
+.console .step-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-bottom: 12px;
+}
+.console .step-num {
+  padding: 3px 10px;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: var(--text-detail);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.console .step-time { font-size: var(--text-detail); color: var(--ink-muted); }
+.console .admin-notes ul { color: var(--ink-muted); }
+.console .admin-notes li { margin-bottom: 6px; }
+.console .admin-notes li:last-child { margin-bottom: 0; }
+.console .admin-notes strong { color: var(--ink); }
+.console .admin-notes > * + * { margin-top: 14px; }
+.console .admin-notes > ul { padding-left: 18px; }
+
+/* Words to say aloud: larger, dark, and the only tinted panel in a step. */
+.console .say-aloud {
+  padding: 16px 20px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  color: var(--ink);
+  line-height: 1.65;
+}
+.console .say-aloud h4 { margin-bottom: 8px; font-size: var(--text-detail); font-weight: 700; color: var(--accent); }
+.console .say-aloud p { color: inherit; margin-bottom: 10px; }
+.console .say-aloud p:last-child { margin-bottom: 0; }
+.console .say-aloud ol { margin-left: 20px; }
+.console .say-aloud li { margin-bottom: 4px; }
+
+.console .cb-strip { display: flex; flex-wrap: wrap; gap: 8px; }
+.console .cb-pill {
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.console .qr-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 12px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  text-align: center;
+}
+.console .qr-box img { width: 152px; height: 152px; cursor: zoom-in; background: #fff; }
+.console .qr-caption { font-size: 14px; font-weight: 700; }
+.console .qr-actions { display: flex; gap: 6px; width: 100%; }
+.console .qr-actions .btn { flex: 1; }
+
+/* ---------- Dialogs ---------- */
+.console .zoom-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(18, 26, 21, 0.72);
+}
+.console .zoom-modal.open { display: flex; }
+.console .zoom-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  max-width: 420px;
+  padding: 26px 28px;
+  border-radius: 18px;
+  background: #fff;
+  text-align: center;
+}
+.console .zoom-card img { width: 300px; height: 300px; max-width: 80vw; max-height: 80vw; }
+.console .zoom-card code { font-size: var(--text-detail); }
+.console .zoom-card .btn { width: 100%; }
+
+/* ---------- Admin ----------
+   Kept compact so the cube and night buttons stay where the team is used to them. */
+.console .admin-panel h2 { font-size: 16px; line-height: 1.2; }
+.console .field label { font-size: var(--text-detail); font-weight: 600; text-transform: none; letter-spacing: 0; }
+.console .field input,
+.console .field select { border: 1px solid #c9d1ca; font: inherit; font-size: var(--text-body); }
+.console .hint { font-size: var(--text-detail); color: var(--ink-muted); line-height: 1.4; }
+.console .link-btn {
+  padding: 0;
+  background: none;
+  color: var(--accent);
+  font-size: inherit;
+  text-decoration: underline;
+}
+.console .room-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 9px 22px;
+}
+.console .room-list { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.console .room-list code { margin-right: 8px; }
+.console .conflict {
+  margin-bottom: 14px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--stop-soft);
+  border: 1px solid #ecc9c7;
+  color: var(--stop);
+  font-size: 14px;
+}
+.console .conflict code { color: inherit; }
+.console .live-info {
+  margin-bottom: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--surface-muted);
+  font-size: var(--text-detail);
+}
+.console .live-info .objective { font-size: var(--text-detail); color: var(--ink-muted); }
+.console .auto-csv {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+  font-size: var(--text-detail);
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+.console .auto-csv input { flex: none; width: 16px; height: 16px; accent-color: var(--accent); }
+.console .auto-csv strong { color: var(--ink); }
+.console .auto-csv-done { margin-top: 6px; font-size: var(--text-detail); font-weight: 600; color: var(--accent); }
+.console table.log-table { font-size: var(--text-detail); }
+.console table.log-table th {
+  background: none;
+  font-size: var(--text-detail);
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.console table.log-table .row-flagged td { color: #8b958f; }
+.console table.log-table .row-wrong td { background: var(--warn-soft); }

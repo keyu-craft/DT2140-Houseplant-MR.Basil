@@ -3,524 +3,242 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Houseplant Lab · Admin Protocol &amp; Participant Survey QRs</title>
+    <title>Houseplant Lab · Study guide</title>
     <link rel="stylesheet" href="/src/styles.css" />
-    <style>
-      .step-list {
-        display: flex;
-        flex-direction: column;
-        gap: 16px;
-      }
-      .step-card {
-        background: var(--surface);
-        border: 1.5px solid var(--border);
-        border-radius: 18px;
-        padding: 18px 20px;
-        display: grid;
-        grid-template-columns: 1fr 196px;
-        gap: 20px;
-        align-items: center;
-        box-shadow: 0 4px 16px rgba(24, 42, 30, 0.04);
-      }
-      .step-card.no-qr {
-        grid-template-columns: 1fr;
-        background: #f4f9f5;
-        border-color: #c5decb;
-      }
-      .step-card.highlight {
-        border-color: #2f855a;
-        box-shadow: 0 6px 22px rgba(47, 133, 90, 0.1);
-      }
-      @media (max-width: 720px) {
-        .step-card {
-          grid-template-columns: 1fr;
-        }
-      }
-      .step-header {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 8px;
-        margin-bottom: 8px;
-      }
-      .step-num {
-        display: inline-flex;
-        align-items: center;
-        padding: 4px 10px;
-        border-radius: 999px;
-        background: #1f4d32;
-        color: #fff;
-        font-size: 11.5px;
-        font-weight: 800;
-        letter-spacing: 0.04em;
-        text-transform: uppercase;
-      }
-      .step-num.info {
-        background: #2b6cb0;
-      }
-      .step-num.repeat {
-        background: #b7791f;
-      }
-      .step-title {
-        font-size: 18px;
-        font-weight: 800;
-        color: #162e20;
-      }
-      .admin-notes {
-        font-size: 13.5px;
-        color: var(--ink-muted);
-        line-height: 1.58;
-        margin-bottom: 10px;
-      }
-      .admin-notes ul {
-        margin: 6px 0 0 18px;
-      }
-      .admin-notes li {
-        margin-bottom: 4px;
-      }
-      .cb-strip {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-        margin-top: 8px;
-      }
-      .cb-pill {
-        padding: 6px 12px;
-        border-radius: 10px;
-        font-size: 12.5px;
-        font-weight: 700;
-      }
-      .cb-odd {
-        background: #e6f6ec;
-        color: #165630;
-        border: 1px solid #a7dbb9;
-      }
-      .cb-even {
-        background: #fef7e0;
-        color: #7c5206;
-        border: 1px solid #f0d07a;
-      }
-      .qr-box {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 8px;
-        padding: 12px;
-        border-radius: 14px;
-        background: #fafcfa;
-        border: 1.5px solid #d9e6dd;
-        text-align: center;
-      }
-      .qr-box img {
-        width: 152px;
-        height: 152px;
-        border-radius: 8px;
-        cursor: zoom-in;
-        background: #fff;
-        padding: 4px;
-        border: 1px solid #e4ece6;
-        transition: transform 0.15s ease;
-      }
-      .qr-box img:hover {
-        transform: scale(1.03);
-      }
-      .qr-caption {
-        font-size: 11.5px;
-        font-weight: 700;
-        color: #2f553d;
-      }
-      .qr-actions {
-        display: flex;
-        gap: 6px;
-        width: 100%;
-      }
-      .qr-actions a,
-      .qr-actions button {
-        flex: 1;
-        font-size: 12px;
-        padding: 6px 8px;
-        text-align: center;
-        text-decoration: none;
-      }
-      .interview-box {
-        margin-top: 12px;
-        padding: 14px 16px;
-        border-radius: 12px;
-        background: #f5f3ff;
-        border: 1.5px solid #d4c6fa;
-      }
-      .interview-box h4 {
-        font-size: 13.5px;
-        font-weight: 800;
-        color: #4c1d95;
-        margin-bottom: 8px;
-      }
-      .interview-box ol {
-        margin-left: 18px;
-        font-size: 13.5px;
-        line-height: 1.65;
-        color: #2e1065;
-      }
-      .script-box {
-        margin-top: 10px;
-        padding: 13px 16px;
-        border-radius: 12px;
-        background: #fffbeb;
-        border: 1.5px solid #f0d78c;
-        font-size: 13.5px;
-        line-height: 1.62;
-        color: #4a3506;
-      }
-      .script-box h4 {
-        font-size: 13px;
-        font-weight: 800;
-        text-transform: uppercase;
-        letter-spacing: 0.04em;
-        color: #855808;
-        margin-bottom: 6px;
-      }
-      .script-box p {
-        margin-bottom: 7px;
-      }
-      .script-box p:last-child {
-        margin-bottom: 0;
-      }
-      .zoom-modal {
-        position: fixed;
-        inset: 0;
-        z-index: 60;
-        background: rgba(10, 18, 14, 0.84);
-        backdrop-filter: blur(6px);
-        display: none;
-        align-items: center;
-        justify-content: center;
-        padding: 20px;
-      }
-      .zoom-modal.open {
-        display: flex;
-      }
-      .zoom-card {
-        background: #ffffff;
-        border-radius: 24px;
-        padding: 26px 28px;
-        max-width: 420px;
-        width: 100%;
-        text-align: center;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 12px;
-        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
-      }
-      .zoom-card img {
-        width: 300px;
-        height: 300px;
-        max-width: 80vw;
-        max-height: 80vw;
-      }
-      .zoom-card h3 {
-        font-size: 19px;
-        color: #163020;
-      }
-      .zoom-card code {
-        font-size: 12.5px;
-        color: #2f6f47;
-      }
-    </style>
+    <link rel="stylesheet" href="/src/console.css" />
   </head>
-  <body>
+  <body class="console">
     <div class="page-shell">
-      <header
-        style="
-          display: flex;
-          flex-wrap: wrap;
-          justify-content: space-between;
-          align-items: center;
-          gap: 12px;
-          margin-bottom: 18px;
-        "
-      >
-        <div>
-          <div class="badge badge-green" style="margin-bottom: 6px">DT2140 Group 12 · Admin Team Runbook</div>
-          <h1 style="font-size: 25px; letter-spacing: -0.02em">📋 Study Protocol &amp; Participant Survey QRs</h1>
-          <p style="font-size: 13.5px; color: var(--ink-muted); margin-top: 3px">
-            <strong>For Admin Team:</strong> follow steps 0 → 10 in order. <strong>For Participant:</strong> scan each
-            QR code on their phone (click any QR to enlarge full-screen).
-          </p>
-        </div>
-        <div style="display: flex; gap: 8px; flex-wrap: wrap">
-          <a href="/" class="btn btn-outline" style="text-decoration: none">🏠 Hub &amp; Device QRs</a>
-          <a href="/admin" class="btn btn-primary" style="text-decoration: none">🎛️ Open /admin Console</a>
+      <header class="page-header">
+        <h1>Study guide</h1>
+        <p>Follow the steps in order. Read the green panels aloud. Participants scan the QR codes with their phone.</p>
+        <div class="btn-row">
+          <a href="/" class="btn btn-outline">Hub</a>
+          <a href="/admin" class="btn btn-primary">Open admin console</a>
         </div>
       </header>
 
       <div class="step-list">
-        <!-- Step 0: Pre-flight (Wizard of Oz — 3 Devices Only!) -->
+        <!-- Step 0: Pre-flight (Wizard of Oz, 3 devices) -->
         <section class="step-card no-qr">
           <div>
             <div class="step-header">
-              <span class="step-num info">Step 0 · Pre-Flight (1 min · Wizard of Oz)</span>
-              <h2 class="step-title">Prepare 3 Devices Before Participant Arrives (No Box Camera Needed!)</h2>
+              <span class="step-num">Step 0</span>
+              <h2 class="step-title">Prepare the three devices</h2>
+              <span class="step-time">1 min</span>
             </div>
             <div class="admin-notes">
               <ul>
                 <li>
-                  <strong>Laptop (Experimenter · Wizard of Oz):</strong> Open <strong>ONLY ONE</strong> tab of
-                  <a href="/admin" target="_blank">/admin</a> → click your <strong>Private Room</strong>
-                  (<code>Keyu / Siyi / Shri / Alessio</code>) → click <strong>📱 Show Device QRs</strong>. Pre-load
-                  <code>Participant ID = PRACTICE</code> &amp;
-                  <code>2-Day Combined Practice (Day 1 Spoken → Day 2 Written)</code>, click <strong>Clear Logs</strong>,
-                  and verify <strong>Auto-download CSV</strong> is ON.
+                  <strong>Laptop (experimenter):</strong> Open only one tab of <a href="/admin" target="_blank">/admin</a>.
+                  Choose your private room, then click <strong>Show Device QRs</strong>. Set Participant ID to
+                  <code>PRACTICE</code> and Scenario to <code>2-Day Combined Practice</code>, click
+                  <strong>Clear Logs</strong>, and check that <strong>Auto-download CSV</strong> is on.
                 </li>
                 <li>
-                  <strong>Phone (3D Plant):</strong> Scan <code>/plant</code> QR from your <code>/admin</code> room,
-                  Mute switch <strong>OFF</strong>, Volume <strong>75%</strong>, tap screen once to unlock voice.
+                  <strong>Phone (3D plant):</strong> Scan the phone QR from your room. Mute switch off, volume 75%, then
+                  tap the screen once to unlock the voice.
                 </li>
                 <li>
-                  <strong>Secondary Screen (Written):</strong> Scan <code>/prompt</code> QR from your
-                  <code>/admin</code> room and place beside the box.
+                  <strong>Second screen (written prompts):</strong> Scan the second screen QR from your room and place it
+                  beside the box.
                 </li>
                 <li>
-                  <strong>Table Props:</strong> Place the transparent box + 6 colored cubes (2 Blue, 2 Yellow, 2 Brown)
-                  in front of the participant. <em>Wizard of Oz:</em> you simply watch which cube they place and click
-                  the matching button in <code>/admin</code> immediately—zero camera misreads!
+                  <strong>Table:</strong> Place the transparent box and 6 cubes (2 blue, 2 yellow, 2 brown) in front of
+                  the participant. The box camera is not needed.
                 </li>
               </ul>
             </div>
           </div>
         </section>
 
-        <!-- Step 1-2: Informed Consent -->
+        <!-- Step 1-2: Informed consent -->
         <section class="step-card">
           <div>
             <div class="step-header">
-              <span class="step-num">Step 1–2 · Welcome &amp; Consent (~1.5 min)</span>
-              <h2 class="step-title">1. Informed Consent (Separate Form)</h2>
+              <span class="step-num">Step 1–2</span>
+              <h2 class="step-title">Welcome and informed consent</h2>
+              <span class="step-time">1.5 min</span>
             </div>
             <div class="admin-notes">
-              <div class="script-box">
-                <h4>🗣️ Welcoming Talk (Read Aloud to Participant)</h4>
-                <p>
-                  <em
-                    >"Hi! Welcome, and thank you so much for helping us with our DT2140 project. Today you'll play a
-                    short tabletop plant-care game with our virtual basil plant, <strong>Mr. Basil</strong>, and answer
-                    a few quick questions about your experience. The whole session takes about
-                    <strong>15 minutes</strong>."</em
-                  >
-                </p>
-                <p>
-                  <em
-                    >"Remember, we are testing our <strong>system</strong>, not you—so there are no wrong answers, just
-                    relax and have fun! First, could you scan this QR code to review and sign the consent form?"</em
-                  >
-                </p>
+              <div class="say-aloud">
+                <h4>Read aloud: welcome</h4>
+                <p>"Hi! Welcome, and thank you so much for helping us with our DT2140 project. Today you'll play a short tabletop plant-care game with our virtual basil plant, <strong>Mr. Basil</strong>, and answer a few quick questions about your experience. The whole session takes about <strong>15 minutes</strong>."</p>
+                <p>"Remember, we are testing our <strong>system</strong>, not you—so there are no wrong answers, just relax and have fun! First, could you scan this QR code to review and sign the consent form?"</p>
               </div>
-              <ul style="margin-top: 8px">
+              <ul>
                 <li>
-                  <em>Note:</em> Full Name &amp; study participation are required (stored separately, NOT linked to
-                  Participant ID); <strong>internal analysis recording</strong> and
-                  <strong>YouTube / presentation</strong> are two separate optional checkboxes.
+                  Full name and agreement to take part are required. Names are stored separately and never linked to the
+                  Participant ID.
+                </li>
+                <li>
+                  <strong>Internal recording</strong> and <strong>YouTube / presentation</strong> are two separate,
+                  optional permissions. Check them before you record.
                 </li>
               </ul>
-              <div style="margin-top: 10px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
-                <button id="btn-survey-check-consent" class="btn btn-primary" type="button" style="padding: 6px 11px; font-size: 12.5px">
-                  🔄 Check Latest Consent (Can We Record?)
-                </button>
+              <div class="btn-row">
+                <button id="btn-survey-check-consent" class="btn btn-primary" type="button">Check latest consent</button>
                 <a
                   href="https://tally.so/forms/6Dk5Ye/submissions"
                   target="_blank"
                   rel="noopener"
                   class="btn btn-outline"
-                  style="padding: 6px 11px; font-size: 12.5px; text-decoration: none"
                 >
-                  🎥 Open Consent Table ↗
+                  Consent table ↗
                 </a>
               </div>
-              <div id="survey-consent-box" style="margin-top: 8px"></div>
+              <div id="survey-consent-box"></div>
             </div>
           </div>
           <div class="qr-box" data-qr-url="https://tally.so/r/6Dk5Ye" data-qr-title="Form 1 · Informed Consent">
-            <div class="qr-caption">📱 Participant Scan · Form 1</div>
+            <div class="qr-caption">Form 1</div>
             <img alt="Form 1 Informed Consent QR" />
             <div class="qr-actions">
-              <button class="btn btn-outline btn-zoom" type="button">🔍 Zoom</button>
-              <a class="btn btn-primary" href="https://tally.so/r/6Dk5Ye" target="_blank" rel="noopener">Open ↗</a>
+              <button class="btn btn-outline btn-small btn-zoom" type="button">Zoom</button>
+              <a class="btn btn-outline btn-small" href="https://tally.so/r/6Dk5Ye" target="_blank" rel="noopener">Open ↗</a>
             </div>
           </div>
         </section>
 
-        <!-- Step 3: Pre-Study Background -->
+        <!-- Step 3: Pre-study background -->
         <section class="step-card">
           <div>
             <div class="step-header">
-              <span class="step-num">Step 3 · Pre-Experience (~1 min)</span>
-              <h2 class="step-title">2. Pre-Study Background &amp; Participant ID</h2>
+              <span class="step-num">Step 3</span>
+              <h2 class="step-title">Background survey and Participant ID</h2>
+              <span class="step-time">1 min</span>
             </div>
             <div class="admin-notes">
-              <div id="survey-next-pid" style="margin-bottom: 8px"></div>
+              <div id="survey-next-pid"></div>
               <ul>
                 <li>
-                  Give the participant their anonymous <strong>Participant ID</strong> (e.g. <code>P03</code>,
-                  <code>P04</code>…) so it matches the CSV logs across all forms.
+                  Give the participant their <strong>Participant ID</strong>. They enter the same ID in every form so it
+                  matches the CSV logs.
                 </li>
-                <li>Covers age group, houseplant habit, spoken English comfort (1–5), voice assistant usage (1–5), and quick hearing/vision/color check.</li>
+                <li>
+                  Covers age group, houseplant habits, comfort with spoken English, voice assistant use, and a quick
+                  hearing, vision and colour check.
+                </li>
               </ul>
             </div>
           </div>
           <div class="qr-box" data-qr-url="https://tally.so/r/ArJ5YB" data-qr-title="Form 2 · Pre-Study Background">
-            <div class="qr-caption">📱 Participant Scan · Form 2</div>
+            <div class="qr-caption">Form 2</div>
             <img alt="Form 2 Pre-Study Background QR" />
             <div class="qr-actions">
-              <button class="btn btn-outline btn-zoom" type="button">🔍 Zoom</button>
-              <a class="btn btn-primary" href="https://tally.so/r/ArJ5YB" target="_blank" rel="noopener">Open ↗</a>
+              <button class="btn btn-outline btn-small btn-zoom" type="button">Zoom</button>
+              <a class="btn btn-outline btn-small" href="https://tally.so/r/ArJ5YB" target="_blank" rel="noopener">Open ↗</a>
             </div>
           </div>
         </section>
 
-        <!-- Step 4-5: Explain Setup + Combined 2-Day Practice (Day 1 Spoken -> Day 2 Written) -->
+        <!-- Step 4-5: Explain setup + combined 2-day practice -->
         <section class="step-card no-qr">
           <div>
             <div class="step-header">
-              <span class="step-num info">Step 4–5 · Briefing &amp; Combined Practice (~2.5 min)</span>
-              <h2 class="step-title">Explain Setup + 2-Day Combined Practice (Day 1 Spoken → Day 2 Written)</h2>
+              <span class="step-num">Step 4–5</span>
+              <h2 class="step-title">Explain the game and run the practice</h2>
+              <span class="step-time">2.5 min</span>
             </div>
             <div class="admin-notes">
-              <div class="script-box">
-                <h4>🗣️ How the Game Works (Read Aloud Before Practice — Wizard of Oz Edition)</h4>
-                <p>
-                  <em
-                    >"Meet <strong>Mr. Basil</strong> on the phone! Your goal is to help Mr. Basil grow from a tiny seed
-                    into a mature plant across 5 simulated days—through morning, afternoon, evening, and night."</em
-                  >
-                </p>
-                <p>
-                  <em
-                    >"In front of you are <strong>6 physical cubes</strong>: <strong>2 Blue for Water</strong>,
-                    <strong>2 Yellow for Light</strong>, and <strong>2 Brown for Nutrients</strong>. Whenever Mr. Basil
-                    tells you what it needs, place the matching cube(s) onto the box."</em
-                  >
-                </p>
-                <p>
-                  <em
-                    >"<strong>Important tips:</strong> First, <strong>mistakes are totally welcome!</strong> We are
-                    testing our system, not you—if you ever place the wrong cube, nothing breaks; just follow Mr.
-                    Basil's hint and try another cube. Second, please place cubes <strong>one by one</strong>—put one
-                    cube down and wait a moment for Mr. Basil's reaction before placing the next one. Third, in the
-                    voice version, you can tap <strong>Replay</strong> on the phone anytime to hear Mr. Basil again.
-                    Finally, when <strong>nighttime</strong> comes, remove <strong>all cubes</strong> off the box so Mr.
-                    Basil can sleep and grow overnight!"</em
-                  >
-                </p>
-                <p>
-                  <em
-                    >"Let's do one quick <strong>2-day practice</strong> first: on <strong>Day 1</strong> Mr. Basil will
-                    <strong>speak</strong> to you, and on <strong>Day 2</strong> Mr. Basil will show
-                    <strong>text on the second screen</strong>—so you get to try both!"</em
-                  >
-                </p>
+              <div class="say-aloud">
+                <h4>Read aloud: how the game works</h4>
+                <p>"Meet <strong>Mr. Basil</strong> on the phone! Your goal is to help Mr. Basil grow from a tiny seed into a mature plant across 5 simulated days—through morning, afternoon, evening, and night."</p>
+                <p>"In front of you are <strong>6 physical cubes</strong>: <strong>2 Blue for Water</strong>, <strong>2 Yellow for Light</strong>, and <strong>2 Brown for Nutrients</strong>. Whenever Mr. Basil tells you what it needs, place the matching cube(s) onto the box."</p>
+                <p>"<strong>Important tips:</strong> First, <strong>mistakes are totally welcome!</strong> We are testing our system, not you—if you ever place the wrong cube, nothing breaks; just follow Mr. Basil's hint and try another cube. Second, please place cubes <strong>one by one</strong>—put one cube down and wait a moment for Mr. Basil's reaction before placing the next one. Third, in the voice version, you can tap <strong>Replay</strong> on the phone anytime to hear Mr. Basil again. Finally, when <strong>nighttime</strong> comes, remove <strong>all cubes</strong> off the box so Mr. Basil can sleep and grow overnight!"</p>
+                <p>"Let's do one quick <strong>2-day practice</strong> first: on <strong>Day 1</strong> Mr. Basil will <strong>speak</strong> to you, and on <strong>Day 2</strong> Mr. Basil will show <strong>text on the second screen</strong>—so you get to try both!"</p>
               </div>
-              <ul style="margin-top: 10px">
+              <ul>
                 <li>
-                  <strong>Run Combined Practice:</strong> In <code>/admin</code>, click <strong>▶ Start Round</strong>
-                  with <code>PID = PRACTICE</code> &amp; <code>2-Day Combined Practice (Day 1 Spoken → Day 2 Written)</code>
-                  (spoiler-free prompts, auto-switches to Written on Day 2, and will NOT auto-download a practice CSV).
+                  <strong>Practice:</strong> In <code>/admin</code>, keep <code>PRACTICE</code> and
+                  <code>2-Day Combined Practice</code>, then click <strong>Start Round</strong>. It switches to written
+                  on Day 2 and does not download a CSV.
                 </li>
                 <li>
-                  <strong>Switch to Formal Study:</strong> After practice finishes, enter the real
-                  <code>Participant ID</code> (<code>P01</code>…), use <strong>Set A</strong> for Round 1 and
-                  <strong>Set B</strong> (parallel reordered) for Round 2, and click <strong>Clear Logs</strong>!
+                  <strong>Before the real study:</strong> Enter the real Participant ID and click
+                  <strong>Clear Logs</strong>. Use <strong>Set A</strong> for Round 1 and <strong>Set B</strong> for
+                  Round 2.
                 </li>
               </ul>
               <div class="cb-strip">
-                <span class="cb-pill cb-odd">Even PIDs (P02, P04, P06…): Round 1 = Speech (Set A) → Round 2 = Text (Set B)</span>
-                <span class="cb-pill cb-even">Odd PIDs (P03, P05, P07…): Round 1 = Text (Set A) → Round 2 = Speech (Set B)</span>
+                <span class="cb-pill"><strong>Even IDs</strong> (P02, P04, P06…): Spoken (Set A) → Written (Set B)</span>
+                <span class="cb-pill"><strong>Odd IDs</strong> (P03, P05, P07…): Written (Set A) → Spoken (Set B)</span>
               </div>
             </div>
           </div>
         </section>
 
-        <!-- Step 6-9: Conditions 1 & 2 + Post-Condition Survey (Submitted Twice!) -->
-        <section class="step-card highlight">
+        <!-- Step 6-9: Conditions 1 & 2 + post-condition survey (submitted twice) -->
+        <section class="step-card">
           <div>
             <div class="step-header">
-              <span class="step-num repeat">Step 6–9 · Condition 1 &amp; 2 (~11 min total)</span>
-              <h2 class="step-title">3. Post-Condition Survey (Scan TWICE: After Round 1 &amp; Round 2)</h2>
+              <span class="step-num">Step 6–9</span>
+              <h2 class="step-title">Two rounds, with the same survey after each</h2>
+              <span class="step-time">11 min</span>
             </div>
             <div class="admin-notes">
               <ul>
                 <li>
-                  <strong>Wizard of Oz Operator Rule:</strong> Watch the participant's hand and click the matching
-                  <code>Blue Water / Yellow Light / Brown Nutrients</code> button in <code>/admin</code> the instant a
-                  cube touches the box; at Nighttime, click the pulsing blue <strong>🌙 Night Reset</strong> button once
-                  all cubes are removed.
+                  <strong>During both rounds:</strong> Watch the participant's hand. Click the matching
+                  <code>Blue</code>, <code>Yellow</code> or <code>Brown</code> button in <code>/admin</code> the instant a
+                  cube touches the box. At night, click the pulsing blue button once all cubes are removed.
                 </li>
                 <li>
-                  <strong>Step 6 · Condition 1 (Set A):</strong> Select <code>5-Day Study — Set A</code> in
-                  <code>/admin</code> (~4 min). Auto-downloads <code>PXX_spoken/written_...csv</code> on completion.
+                  <strong>Step 6, Round 1:</strong> Select <code>5-Day Study — Set A</code> (about 4 min). The CSV
+                  downloads when the round ends.
                 </li>
                 <li>
-                  <strong>Step 7 · Survey 1:</strong> Participant scans this QR and submits Form 3 (4 clean pages: Info →
-                  NASA-TLX 0–10 → UEQ-S → Mr. Basil). Remind them of their <strong>Participant ID</strong> and mode.
+                  <strong>Step 7, Survey 1:</strong> The participant scans this QR and submits Form 3. Remind them of
+                  their Participant ID and the mode they just used.
                 </li>
                 <li>
-                  <strong>Step 8 · Condition 2 (Set B):</strong> Confirm box is empty, switch condition
-                  (<code>Speech ↔ Text</code>) AND select <code>5-Day Study — Set B (Round 2 Reordered)</code> in
-                  <code>/admin</code> (keep same PID, ~4 min, CSV #2 auto-downloads).
+                  <strong>Step 8, Round 2:</strong> Check the box is empty. Keep the same ID, switch the condition
+                  (spoken or written) <strong>and</strong> select <code>5-Day Study — Set B</code> (about 4 min). A second
+                  CSV downloads.
                 </li>
                 <li>
-                  <strong>Step 9 · Survey 2:</strong> Participant scans this <strong>exact same QR</strong> again and
-                  submits Form 3 for the second mode.
+                  <strong>Step 9, Survey 2:</strong> The participant scans the <strong>same QR again</strong> and submits
+                  Form 3 for the second mode.
                 </li>
               </ul>
             </div>
           </div>
-          <div
-            class="qr-box"
-            data-qr-url="https://tally.so/r/BE15Y7"
-            data-qr-title="Form 3 · Post-Condition Survey (Scan after Round 1 & Round 2)"
-          >
-            <div class="qr-caption">📱 Participant Scan · Form 3 (×2)</div>
+          <div class="qr-box" data-qr-url="https://tally.so/r/BE15Y7" data-qr-title="Form 3 · Post-Condition Survey (Scan after Round 1 & Round 2)">
+            <div class="qr-caption">Form 3 · scan twice</div>
             <img alt="Form 3 Post-Condition Survey QR" />
             <div class="qr-actions">
-              <button class="btn btn-outline btn-zoom" type="button">🔍 Zoom</button>
-              <a class="btn btn-primary" href="https://tally.so/r/BE15Y7" target="_blank" rel="noopener">Open ↗</a>
+              <button class="btn btn-outline btn-small btn-zoom" type="button">Zoom</button>
+              <a class="btn btn-outline btn-small" href="https://tally.so/r/BE15Y7" target="_blank" rel="noopener">Open ↗</a>
             </div>
           </div>
         </section>
 
-        <!-- Step 10: Merged Short Exit Interview (No Form 4!) -->
+        <!-- Step 10: Exit interview (verbal, no form) -->
         <section class="step-card no-qr">
           <div>
             <div class="step-header">
-              <span class="step-num">Step 10 · Wrap-Up (~3 min · No Extra Form!)</span>
-              <h2 class="step-title">Merged Comparison &amp; Short Exit Interview (Verbal)</h2>
+              <span class="step-num">Step 10</span>
+              <h2 class="step-title">Exit interview and wrap-up</h2>
+              <span class="step-time">3 min</span>
             </div>
             <div class="admin-notes">
               <ul>
+                <li>Ask in conversation and write short notes under the Participant ID. There is no form for this step.</li>
                 <li>
-                  <em>To reduce survey fatigue, Form 4 has been merged directly into these 5 quick verbal questions.</em>
-                  Ask conversationally and jot brief bullet notes under <code>Participant ID</code>.
-                </li>
-                <li>
-                  <strong>Archive:</strong> Thank the participant and upload both auto-saved CSVs
-                  (<code>PXX_spoken_...csv</code> &amp; <code>PXX_written_...csv</code>) to Team Google Drive!
+                  <strong>Archive:</strong> Thank the participant and upload both CSV files (spoken and written) to the
+                  team Google Drive.
                 </li>
               </ul>
-              <div class="interview-box">
-                <h4>🎙️ Short Exit Interview (7 Short Questions — ~2–3 min)</h4>
+              <div class="say-aloud">
+                <h4>Ask aloud: 7 questions</h4>
                 <ol>
-                  <li><em>"Which version did you prefer—spoken or written?"</em></li>
-                  <li><em>"Why?"</em></li>
-                  <li><em>"Was there anything in particular you liked about the version you preferred less?"</em></li>
-                  <li><em>"Did either version make you feel more connected to Mr. Basil?"</em></li>
-                  <li><em>"Is there anything you would change to make either version better?"</em></li>
-                  <li>
-                    <em
-                      >"Did this game teach you anything new—or remind you of something useful—about taking care of a
-                      basil plant?"</em
-                    >
-                  </li>
-                  <li><em>"Is there anything else you'd like to share or comment on that we didn't ask about?"</em></li>
+                  <li>"Which version did you prefer—spoken or written?"</li>
+                  <li>"Why?"</li>
+                  <li>"Was there anything in particular you liked about the version you preferred less?"</li>
+                  <li>"Did either version make you feel more connected to Mr. Basil?"</li>
+                  <li>"Is there anything you would change to make either version better?"</li>
+                  <li>"Did this game teach you anything new—or remind you of something useful—about taking care of a basil plant?"</li>
+                  <li>"Is there anything else you'd like to share or comment on that we didn't ask about?"</li>
                 </ol>
               </div>
             </div>
@@ -529,13 +247,13 @@
       </div>
     </div>
 
-    <!-- Full-screen QR Zoom Modal for easy across-table scanning -->
+    <!-- Full-screen QR for scanning across the table -->
     <div id="zoom-modal" class="zoom-modal">
       <div class="zoom-card">
         <h3 id="zoom-title">Scan QR Code</h3>
         <img id="zoom-img" alt="Enlarged QR" />
         <code id="zoom-url"></code>
-        <button id="zoom-close" class="btn btn-outline" type="button" style="width: 100%">Close</button>
+        <button id="zoom-close" class="btn btn-outline" type="button">Close</button>
       </div>
     </div>
 

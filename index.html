@@ -3,161 +3,79 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Houseplant Lab · Hub & QR Launcher</title>
+    <title>Houseplant Lab · Hub</title>
     <link rel="stylesheet" href="/src/styles.css" />
+    <link rel="stylesheet" href="/src/console.css" />
   </head>
-  <body>
+  <body class="console">
     <div class="page-shell">
-      <div style="text-align: center; padding: 14px 0 22px">
-        <div style="font-size: 46px; margin-bottom: 6px">🌿</div>
-        <h1 style="font-size: 30px; letter-spacing: -0.02em">Houseplant Lab · Control &amp; Device Hub</h1>
-        <p style="color: var(--ink-muted); max-width: 650px; margin: 8px auto 0; font-size: 14.5px; line-height: 1.55">
-          DT2140 Group 12 — Clay-style 3D <strong>Mr. Basil</strong> + Secondary Written Display + 6-Cube Wizard-of-Oz
-          Tabletop Study (2-Day Practice &amp; 5-Day Study).
-        </p>
-        <div style="margin-top: 10px">
-          <span id="hub-mode-badge" class="badge">Detecting sync mode…</span>
-        </div>
-      </div>
+      <header class="page-header-center">
+        <h1>Houseplant Lab</h1>
+        <p>Start here to run a session with Mr. Basil.</p>
+        <span id="hub-mode-badge" class="badge">Checking connection…</span>
+      </header>
 
-      <!-- Primary Experimenter Workspaces (2 Hero Cards for Minimal Cognitive Load) -->
+      <!-- Primary experimenter workspaces -->
       <div class="grid-2" style="margin-bottom: 14px">
-        <a
-          href="/survey"
-          class="card"
-          style="
-            text-decoration: none;
-            color: inherit;
-            border: 2px solid #6b46c1;
-            background: linear-gradient(180deg, #faf8ff 0%, #ffffff 100%);
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            gap: 12px;
-          "
-        >
+        <a href="/survey" class="card entry-card">
           <div>
-            <div class="badge" style="margin-bottom: 10px; background: #ede9fe; color: #4c1d95">
-              ⭐ Step 1 · Full Study Process &amp; Surveys
-            </div>
-            <h2 style="font-size: 21px; margin-bottom: 8px; color: #2e1065">
-              📋 Study Guide &amp; Participant QRs (/survey)
-            </h2>
-            <p style="font-size: 14px; color: var(--ink-muted); line-height: 1.55">
-              Your main step-by-step experimenter runbook (Steps 0–10): Welcoming Talk, scannable Tally QR codes for
-              Consent, Background &amp; Post-Condition surveys, and the final exit interview questions.
-            </p>
+            <span class="step-num">Step 1</span>
+            <h2>Study guide</h2>
+            <p>What to say and do from welcome to exit interview, with the survey QR codes for participants.</p>
           </div>
-          <div>
-            <span
-              class="btn"
-              style="display: inline-block; background: #6b46c1; color: #fff; padding: 8px 14px; font-size: 13px"
-            >
-              Open Study Guide →
-            </span>
-          </div>
+          <div><span class="btn btn-primary">Open study guide →</span></div>
         </a>
 
-        <a
-          href="/admin"
-          class="card"
-          style="
-            text-decoration: none;
-            color: inherit;
-            border: 2px solid var(--accent);
-            background: linear-gradient(180deg, #f3faf6 0%, #ffffff 100%);
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            gap: 12px;
-          "
-        >
+        <a href="/admin" class="card entry-card">
           <div>
-            <div class="badge badge-green" style="margin-bottom: 10px">⭐ Step 2 · Live Experiment Control</div>
-            <h2 style="font-size: 21px; margin-bottom: 8px; color: #14532d">
-              🎛️ Experimenter &amp; WoZ Console (/admin)
-            </h2>
-            <p style="font-size: 14px; color: var(--ink-muted); line-height: 1.55">
-              Select your private room &amp; show Device QRs for the Phone and Secondary Display, run 2-Day Practice or
-              5-Day Set A/B, trigger cubes &amp; Night Box-Clear, and auto-download CSV logs.
-            </p>
+            <span class="step-num">Step 2</span>
+            <h2>Admin console</h2>
+            <p>Connect the devices, run practice and study rounds, place cubes and save the CSV logs.</p>
           </div>
-          <div>
-            <span class="btn btn-primary" style="display: inline-block; padding: 8px 14px; font-size: 13px">
-              Open Admin Console →
-            </span>
-          </div>
+          <div><span class="btn btn-primary">Open admin console →</span></div>
         </a>
       </div>
 
-      <!-- Quiet Utility Strip for Single-Screen Dry Run + Device QR Reminder -->
-      <div
-        class="card"
-        style="
-          margin-bottom: 18px;
-          padding: 12px 18px;
-          display: flex;
-          flex-wrap: wrap;
-          align-items: center;
-          justify-content: space-between;
-          gap: 10px;
-          background: #fcfbf8;
-        "
-      >
-        <div style="font-size: 13px; color: var(--ink-muted)">
-          📱 <strong>Participant devices</strong> (Phone <code>/plant</code> &amp; Secondary Display
-          <code>/prompt</code>) connect via QR scan from <strong>/admin</strong> (private room) or the QR section below.
-        </div>
-        <a href="/demo" class="btn btn-outline" style="text-decoration: none; padding: 6px 12px; font-size: 12.5px">
-          🖥️ Single-Screen Dry Run (/demo)
-        </a>
+      <!-- Device reminder and single-screen dry run -->
+      <div class="card device-strip">
+        <p>
+          Connect the phone and the second screen with the QR codes in <strong>Admin console</strong> (private room) or
+          at the bottom of this page.
+        </p>
+        <a href="/demo" class="btn btn-outline btn-small">Dry run on one screen</a>
       </div>
 
-      <!-- Live Consent Recording Check + Survey Links Hub -->
-      <section class="card" style="margin-bottom: 18px">
-        <div
-          style="
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: space-between;
-            align-items: center;
-            gap: 10px;
-            margin-bottom: 12px;
-          "
-        >
+      <!-- Consent check and survey links -->
+      <section class="card section">
+        <div class="section-head">
           <div>
-            <h3 style="font-size: 17px; margin-bottom: 2px">📋 Surveys, Consent Check &amp; Data Downloads (Tally.so)</h3>
-            <p style="font-size: 13px; color: var(--ink-muted)">
-              Check video/YouTube recording permission immediately after Informed Consent, or open forms to edit / export CSV.
-            </p>
+            <h3>Consent and surveys</h3>
+            <p class="note">Check recording permission right after the participant signs.</p>
           </div>
-          <div style="display: flex; gap: 8px; flex-wrap: wrap">
-            <button id="btn-refresh-tally" class="btn btn-primary" type="button" style="font-size: 12.5px; padding: 7px 12px">
-              🔄 Refresh Live Tally Status
-            </button>
+          <div class="btn-row">
+            <button id="btn-refresh-tally" class="btn btn-primary" type="button">Refresh status</button>
             <a
               href="https://tally.so/forms/6Dk5Ye/submissions"
               target="_blank"
               rel="noopener"
               class="btn btn-outline"
-              style="font-size: 12.5px; padding: 7px 12px; text-decoration: none"
             >
-              🎥 Open Consent Table ↗
+              Consent table ↗
             </a>
           </div>
         </div>
 
         <div id="hub-consent-box" style="margin-bottom: 16px">Loading latest consent status…</div>
 
-        <div style="overflow-x: auto">
-          <table class="data-table" style="width: 100%; border-collapse: collapse; font-size: 13px">
+        <div class="table-wrap">
+          <table class="data-table">
             <thead>
               <tr>
                 <th>Form</th>
-                <th>Purpose</th>
-                <th>Participant Link</th>
-                <th>Edit Form</th>
-                <th>View Data / Download CSV</th>
+                <th>Covers</th>
+                <th>For participant</th>
+                <th>Edit</th>
+                <th>Data</th>
               </tr>
             </thead>
             <tbody id="hub-forms-tbody"></tbody>
@@ -165,58 +83,30 @@
         </div>
       </section>
 
-      <!-- Live Participant Roster & Counterbalancing Table (P01-P20) -->
-      <section class="card" style="margin-bottom: 18px">
-        <div
-          style="
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: space-between;
-            align-items: center;
-            gap: 10px;
-            margin-bottom: 10px;
-          "
-        >
+      <!-- Participant roster and counterbalancing (P01-P20) -->
+      <section class="card section">
+        <div class="section-head">
           <div>
-            <h3 style="font-size: 17px; margin-bottom: 2px">👥 Participant Roster &amp; Counterbalancing Order (P01–P20)</h3>
-            <p style="font-size: 13px; color: var(--ink-muted)">
-              Anchored to <strong>P01 = Pilot (Excluded)</strong> &amp; <strong>P02 = Spoken (Set A) → Written (Set B)</strong>.
-              Even PIDs start Spoken; Odd PIDs (P03+) start Written.
-            </p>
+            <h3>Participants</h3>
+            <p class="note">Even IDs start with spoken, odd IDs start with written. P01 is the pilot and is excluded.</p>
           </div>
-          <button id="btn-refresh-roster" class="btn btn-outline" type="button" style="font-size: 12.5px; padding: 6px 12px">
-            🔄 Sync Roster
-          </button>
+          <button id="btn-refresh-roster" class="btn btn-outline" type="button">Sync roster</button>
         </div>
         <div id="hub-roster-wrap">Loading participant roster…</div>
       </section>
 
-      <!-- QR Codes & Network Diagnostics -->
-      <section class="card" style="margin-bottom: 18px">
-        <h3 style="font-size: 16px; margin-bottom: 4px">📱 Scan QR Code on Phone / Tablet</h3>
-        <p id="qr-subtitle" style="font-size: 13px; color: var(--ink-muted)">
-          Point your phone or iPad camera at these QR codes to open the displays directly:
-        </p>
+      <!-- Device QR codes and connection help -->
+      <section class="card section">
+        <h3>Connect devices</h3>
+        <p id="qr-subtitle" class="note">Scan with the phone or tablet camera.</p>
 
         <div id="qr-grid" class="qr-grid">
           <div class="qr-card">Generating QR codes…</div>
         </div>
 
-        <div id="lan-box" class="code-box" style="margin-top: 14px">Detecting connection URLs…</div>
+        <div id="lan-box" class="code-box">Detecting connection URLs…</div>
 
-        <div
-          id="mode-tip-box"
-          style="
-            margin-top: 14px;
-            padding: 12px 14px;
-            background: #fff8e6;
-            border: 1px solid #f0d799;
-            border-radius: 12px;
-            font-size: 13px;
-            line-height: 1.55;
-            color: #4f3a08;
-          "
-        ></div>
+        <div id="mode-tip-box" class="help"></div>
       </section>
     </div>
 
@@ -244,16 +134,16 @@
           (f) => `
           <tr>
             <td><strong>${f.step} · ${f.name}</strong></td>
-            <td style="color:#4a5e52">${f.note}</td>
-            <td><a class="btn btn-primary" style="padding:4px 9px;font-size:12px;text-decoration:none" href="${f.fillUrl}" target="_blank" rel="noopener">📱 Open Form ↗</a></td>
-            <td><a class="btn btn-outline" style="padding:4px 9px;font-size:12px;text-decoration:none" href="${f.editUrl}" target="_blank" rel="noopener">✏️ Edit ↗</a></td>
-            <td><a class="btn btn-outline" style="padding:4px 9px;font-size:12px;text-decoration:none" href="${f.dataUrl}" target="_blank" rel="noopener">⬇️ Submissions / CSV ↗</a></td>
+            <td class="detail">${f.note}</td>
+            <td><a class="btn btn-outline btn-small" href="${f.fillUrl}" target="_blank" rel="noopener">Open form ↗</a></td>
+            <td><a class="btn btn-outline btn-small" href="${f.editUrl}" target="_blank" rel="noopener">Edit ↗</a></td>
+            <td><a class="btn btn-outline btn-small" href="${f.dataUrl}" target="_blank" rel="noopener">Submissions / CSV ↗</a></td>
           </tr>`
         ).join('');
       }
 
       async function refreshTallyHub() {
-        if (consentBox) consentBox.innerHTML = '<div style="font-size:13px;color:var(--ink-muted)">Syncing live data from Tally…</div>';
+        if (consentBox) consentBox.innerHTML = '<div class="note">Syncing with Tally…</div>';
         const data = await fetchTallyDashboard();
         if (consentBox) consentBox.innerHTML = renderConsentSummaryHtml(data);
         if (rosterWrap) rosterWrap.innerHTML = renderRosterTableHtml(data).html;
@@ -268,27 +158,27 @@
           urls.camera && qrs.camera
             ? `
           <div class="qr-card">
-            <div class="badge badge-green">📷 Box Camera (ArUco)</div>
+            <div class="badge badge-green">Box camera</div>
             <img src="${qrs.camera}" alt="Camera QR" />
-            <div style="font-size:12px;word-break:break-all"><code>${urls.camera}</code></div>
+            <div><code>${urls.camera}</code></div>
           </div>`
             : '';
         qrGrid.innerHTML = `
           <div class="qr-card">
-            <div class="badge badge-blue">📱 Phone · 3D Plant</div>
+            <div class="badge badge-blue">Phone · 3D plant</div>
             <img src="${qrs.plant}" alt="Plant QR" />
-            <div style="font-size:12px;word-break:break-all"><code>${urls.plant}</code></div>
+            <div><code>${urls.plant}</code></div>
           </div>
           ${cameraCard}
           <div class="qr-card">
-            <div class="badge badge-amber">📺 Secondary Display</div>
+            <div class="badge badge-amber">Second screen · written prompts</div>
             <img src="${qrs.prompt}" alt="Prompt QR" />
-            <div style="font-size:12px;word-break:break-all"><code>${urls.prompt}</code></div>
+            <div><code>${urls.prompt}</code></div>
           </div>
           <div class="qr-card">
-            <div class="badge">🎛️ Admin / WoZ</div>
+            <div class="badge">Laptop · admin console</div>
             <img src="${qrs.admin}" alt="Admin QR" />
-            <div style="font-size:12px;word-break:break-all"><code>${urls.admin}</code></div>
+            <div><code>${urls.admin}</code></div>
           </div>
         `;
       }
@@ -299,8 +189,8 @@
           return r.json();
         })
         .then((net) => {
-          badge.className = 'badge badge-green';
-          badge.textContent = '🟢 Live Multi-Device Hub Connected (Phone ↔ Tablet ↔ ArUco Camera)';
+          badge.className = 'badge badge-green has-dot';
+          badge.textContent = 'Connected · local hub';
           if (net.qrs && net.urls) renderQrs(net.urls, net.qrs);
           box.textContent = net.ips?.length
             ? `Detected LAN IP(s): ${net.ips.join(', ')}\n` +
@@ -315,16 +205,16 @@
             : `Hub URL: ${window.location.origin}`;
 
           tipBox.innerHTML = `
-            <strong>⚠️ Phone cannot open the <code>192.168.x.x</code> IP link?</strong>
-            <ol style="margin:6px 0 0 18px">
-              <li><strong>Campus Wi-Fi (eduroam) blocks LAN IPs.</strong> Connect Mac + Phone + Tablet to a <strong>Phone Personal Hotspot</strong> and restart <code>npm start</code> (or deploy <code>server.mjs</code> to Render.com using <code>render.yaml</code> for HTTPS cloud sync!).</li>
-              <li>Turn off VPN on both devices and ensure iOS <em>Settings → Safari/Chrome → Local Network</em> is ON.</li>
+            <strong>If the phone cannot open the link</strong>
+            <ol>
+              <li>eduroam blocks local links. Connect the laptop, phone and tablet to one personal hotspot, then restart <code>npm start</code>.</li>
+              <li>Turn off any VPN. On iOS, allow Local Network for the browser in Settings.</li>
             </ol>`;
         })
         .catch(async () => {
           // Vercel Cloud Room Mode (real-time cross-device WSS sync on port 443!)
-          badge.className = 'badge badge-green';
-          badge.textContent = '🟢 Cloud Live Sync Active (Works across Mac ↔ Phone ↔ iPad on eduroam & 5G!)';
+          badge.className = 'badge badge-green has-dot';
+          badge.textContent = 'Connected · cloud sync';
           const origin = window.location.origin;
           const urls = {
             plant: `${origin}/plant`,
@@ -338,17 +228,17 @@
           ]);
           renderQrs(urls, { plant: plantQr, prompt: promptQr, admin: adminQr });
           box.textContent =
-            `Cloud Sync Room: dt2140g12 (default — switch to a private room inside /admin for multi-team runs)\n` +
-            `1. Open Admin on laptop:      ${urls.admin}\n` +
-            `2. Scan Phone QR (3D Plant):  ${urls.plant}\n` +
-            `3. Scan Tablet QR (Written):  ${urls.prompt}`;
+            `Shared room dt2140g12 (choose a private room in /admin when several people run sessions)\n` +
+            `Laptop (admin console):   ${urls.admin}\n` +
+            `Phone (3D plant):         ${urls.plant}\n` +
+            `Second screen (written):  ${urls.prompt}`;
           tipBox.innerHTML = `
-            <strong>✅ Zero-Install Wizard-of-Oz Setup (works on any laptop + iPhone/Android on eduroam or 5G):</strong>
-            <ol style="margin:6px 0 0 18px">
-              <li>Open <strong><code>/admin</code></strong> on the experimenter laptop and select your private room (e.g. <code>Keyu</code>) — then click <strong>📱 Show Device QRs</strong>.</li>
-              <li>Scan <strong><code>/plant</code></strong> on the display phone and tap the screen once to enable Mr. Basil's voice.</li>
-              <li>Scan <strong><code>/prompt</code></strong> on the secondary display (tablet/laptop) for Written mode instructions.</li>
-              <li>Click <strong>▶ Start Round</strong> in <code>/admin</code> — CSV logs auto-download when each participant finishes Day 5!</li>
+            <strong>Set up a session</strong>
+            <ol>
+              <li>Open <strong>/admin</strong> on the laptop, choose your private room, then click <strong>Show Device QRs</strong>.</li>
+              <li>Scan the phone code and tap the screen once to turn on Mr. Basil's voice.</li>
+              <li>Scan the second screen code for the written prompts.</li>
+              <li>Click <strong>Start Round</strong>. The CSV downloads by itself after Day 5.</li>
             </ol>`;
         });
     </script>

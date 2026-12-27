@@ -2,7 +2,7 @@ export const TALLY_FORMS = [
   {
     step: 'Form 1',
     name: 'Informed Consent',
-    note: 'Full Name + Split Internal / YouTube Recording',
+    note: 'Full name, recording permission',
     id: '6Dk5Ye',
     fillUrl: 'https://tally.so/r/6Dk5Ye',
     editUrl: 'https://tally.so/forms/6Dk5Ye/edit',
@@ -11,7 +11,7 @@ export const TALLY_FORMS = [
   {
     step: 'Form 2',
     name: 'Pre-Study Background',
-    note: 'Participant ID + Age + Plants + English + Voice + Sensory',
+    note: 'Participant ID, age, plants, English, voice assistants, senses',
     id: 'ArJ5YB',
     fillUrl: 'https://tally.so/r/ArJ5YB',
     editUrl: 'https://tally.so/forms/ArJ5YB/edit',
@@ -20,7 +20,7 @@ export const TALLY_FORMS = [
   {
     step: 'Form 3 (×2)',
     name: 'Post-Condition Survey',
-    note: '4 Pages: Info → NASA-TLX (0–10) → UEQ-S → Mr. Basil',
+    note: 'NASA-TLX, UEQ-S, Mr. Basil. Filled in after each round',
     id: 'BE15Y7',
     fillUrl: 'https://tally.so/r/BE15Y7',
     editUrl: 'https://tally.so/forms/BE15Y7/edit',
@@ -38,7 +38,7 @@ export function getParticipantPlan(num) {
       pid,
       num,
       isPilot: true,
-      round1: 'Pilot (Test Only)',
+      round1: 'Pilot (test only)',
       round2: 'Excluded from analysis',
       shortOrder: 'Pilot (Excluded)'
     };
@@ -48,8 +48,8 @@ export function getParticipantPlan(num) {
     pid,
     num,
     isPilot: false,
-    round1: isEven ? '🎙️ Spoken (Set A)' : '📝 Written (Set A)',
-    round2: isEven ? '📝 Written (Set B)' : '🎙️ Spoken (Set B)',
+    round1: isEven ? 'Spoken (Set A)' : 'Written (Set A)',
+    round2: isEven ? 'Written (Set B)' : 'Spoken (Set B)',
     shortOrder: isEven ? 'Spoken (Set A) → Written (Set B)' : 'Written (Set A) → Spoken (Set B)'
   };
 }
@@ -96,52 +96,52 @@ export function computeNextAvailable(participantsMap = {}) {
 export function renderConsentSummaryHtml(data) {
   if (!data || !data.configured) {
     return `
-      <div style="font-size:13px;color:#5b4a16;background:#fff8e6;border:1px solid #f0d799;border-radius:10px;padding:10px 12px;line-height:1.5">
-        <strong>ℹ️ Live Tally Sync not enabled on Vercel yet.</strong>
-        To see live Consent video permissions &amp; teammate participant completion here automatically, add <code>TALLY_API_KEY</code> in
-        <strong>Vercel → Settings → Environment Variables</strong> and redeploy — or click
-        <a href="https://tally.so/forms/6Dk5Ye/submissions" target="_blank" rel="noopener"><strong>Open Consent Submissions ↗</strong></a> directly.
+      <div class="notice">
+        <strong>Live consent status is not connected.</strong>
+        Check the answers in the
+        <a href="https://tally.so/forms/6Dk5Ye/submissions" target="_blank" rel="noopener"><strong>consent table ↗</strong></a>.
+        To show them here, add <code>TALLY_API_KEY</code> in Vercel → Settings → Environment Variables and redeploy.
       </div>
     `;
   }
   if (!data.ok || !data.latestConsent) {
-    return `<div style="font-size:13px;color:var(--ink-muted)">No consent submissions found yet.</div>`;
+    return `<div class="note">No consent submissions found yet.</div>`;
   }
 
   const c = data.latestConsent;
   const recBadge = c.internalRecording
-    ? `<span style="display:inline-flex;align-items:center;gap:4px;padding:5px 11px;border-radius:999px;background:#dcfce7;color:#14532d;border:1px solid #86efac;font-weight:800;font-size:12.5px">🎥 Internal Recording: YES — OK to Record</span>`
-    : `<span style="display:inline-flex;align-items:center;gap:4px;padding:5px 11px;border-radius:999px;background:#fee2e2;color:#991b1b;border:1px solid #fca5a5;font-weight:800;font-size:12.5px">⛔ Internal Recording: NO — DO NOT RECORD</span>`;
+    ? `<span class="answer answer-yes">Internal recording: YES, OK to record</span>`
+    : `<span class="answer answer-no">Internal recording: NO, DO NOT RECORD</span>`;
 
   const ytBadge = c.youtubeConsent
-    ? `<span style="display:inline-flex;align-items:center;gap:4px;padding:5px 11px;border-radius:999px;background:#dbeafe;color:#1e40af;border:1px solid #93c5fd;font-weight:800;font-size:12.5px">📺 YouTube / Presentation: YES</span>`
-    : `<span style="display:inline-flex;align-items:center;gap:4px;padding:5px 11px;border-radius:999px;background:#f3f4f6;color:#4b5563;border:1px solid #d1d5db;font-weight:700;font-size:12.5px">📺 YouTube / Presentation: NO</span>`;
+    ? `<span class="answer answer-ok">YouTube / presentation: YES</span>`
+    : `<span class="answer">YouTube / presentation: NO</span>`;
 
   const recentRows = (data.recentConsents || [])
     .slice(1, 4)
     .map(
       (r) =>
-        `<div style="font-size:12px;color:#4a5d52;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-top:4px;border-top:1px dashed #dce7df">
-          <span><strong>${r.maskedName}</strong> (${formatLocalTime(r.submittedAt)})</span>
-          <span>Internal: <strong>${r.internalRecording ? '✅ YES' : '⛔ NO'}</strong></span>
-          <span>YouTube: <strong>${r.youtubeConsent ? '✅ YES' : '⛔ NO'}</strong></span>
+        `<div>
+          <span><strong>${r.maskedName}</strong> · ${formatLocalTime(r.submittedAt)}</span>
+          <span>Internal: <strong>${r.internalRecording ? 'YES' : '<span class="is-no">NO</span>'}</strong></span>
+          <span>YouTube: <strong>${r.youtubeConsent ? 'YES' : '<span class="is-no">NO</span>'}</strong></span>
         </div>`
     )
     .join('');
 
   return `
-    <div style="background:#f6fbf8;border:1.5px solid #bfe0cb;border-radius:12px;padding:12px 14px">
-      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
-        <div style="font-size:13.5px;color:#163322">
-          <strong>Latest Consent:</strong> <code>${c.maskedName}</code> · <span style="color:#4c6657">${formatLocalTime(c.submittedAt)}</span>
+    <div class="consent">
+      <div class="consent-head">
+        <div>
+          <strong>Latest consent:</strong> <code>${c.maskedName}</code> · <span class="note">${formatLocalTime(c.submittedAt)}</span>
         </div>
-        <span style="font-size:12px;font-weight:700;color:#166534">✅ Study Agreed (${data.totals?.consent || 0} total)</span>
+        <span class="note">Study agreed (${data.totals?.consent || 0} total)</span>
       </div>
-      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:${recentRows ? '10px' : '0'}">
+      <div class="consent-answers" style="margin-bottom:${recentRows ? '10px' : '0'}">
         ${recBadge}
         ${ytBadge}
       </div>
-      ${recentRows ? `<div style="display:flex;flex-direction:column;gap:4px;margin-top:6px"><div style="font-size:11px;font-weight:700;text-transform:uppercase;color:#627b6d">Previous Consents</div>${recentRows}</div>` : ''}
+      ${recentRows ? `<div class="consent-past">${recentRows}</div>` : ''}
     </div>
   `;
 }
@@ -154,45 +154,45 @@ export function renderRosterTableHtml(data) {
   for (let n = 1; n <= 20; n++) {
     const plan = getParticipantPlan(n);
     const rec = participants[plan.pid];
-    let statusBadge = `<span class="badge" style="background:#f3f4f6;color:#4b5563">⬜ Available</span>`;
+    let statusBadge = `<span class="status status-open">Available</span>`;
     let detail = '—';
     let rowBg = '';
 
     if (plan.isPilot) {
-      statusBadge = `<span class="badge" style="background:#fef3c7;color:#92400e">🧪 Pilot (Excluded)</span>`;
+      statusBadge = `<span class="status status-open">Pilot (excluded)</span>`;
       detail = rec ? `Test run · ${formatLocalTime(rec.lastActivityAt)}` : 'Pilot run (do not include)';
-      rowBg = 'background:#fffdf5;opacity:0.8';
+      rowBg = 'row-pilot';
     } else if (n === 2) {
       const modes = rec?.completedModes?.length ? rec.completedModes.join(' + ') : 'spoken + written';
-      statusBadge = `<span class="badge badge-green">✅ Done (2/2)</span>`;
+      statusBadge = `<span class="status status-done">Done (2/2)</span>`;
       detail = `${modes}${rec?.lastActivityAt ? ' · ' + formatLocalTime(rec.lastActivityAt) : ' · Spoken → Written'}`;
-      rowBg = 'background:#f0fdf4';
+      rowBg = 'row-done';
     } else if (rec) {
       const count = rec.completedModes?.length || 0;
       if (count >= 2) {
-        statusBadge = `<span class="badge badge-green">✅ Done (2/2)</span>`;
-        rowBg = 'background:#f0fdf4';
+        statusBadge = `<span class="status status-done">Done (2/2)</span>`;
+        rowBg = 'row-done';
       } else {
-        statusBadge = `<span class="badge badge-amber">🟡 In Progress (${count}/2)</span>`;
-        rowBg = 'background:#fffbeb';
+        statusBadge = `<span class="status status-progress">In progress (${count}/2)</span>`;
+        rowBg = 'row-progress';
       }
-      const modeStr = count ? rec.completedModes.join(' + ') : 'BG submitted';
+      const modeStr = count ? rec.completedModes.join(' + ') : 'Background submitted';
       const noteHtml = rec.note
-        ? `<div style="margin-top:2px;color:#92400e;font-size:11.5px">📝 ${rec.note}</div>`
+        ? `<div>${rec.note}</div>`
         : '';
       detail = `${modeStr} · ${formatLocalTime(rec.lastActivityAt)}${noteHtml}`;
     } else if (plan.pid === nextPlan.pid) {
-      statusBadge = `<span class="badge badge-blue">👉 Next Up</span>`;
-      rowBg = 'background:#eff6ff';
+      statusBadge = `<span class="status status-next">Next up</span>`;
+      rowBg = 'row-next';
     }
 
     rows.push(`
-      <tr style="${rowBg}">
+      <tr class="${rowBg}">
         <td><strong>${plan.pid}</strong></td>
         <td>${plan.round1}</td>
         <td>${plan.round2}</td>
         <td>${statusBadge}</td>
-        <td style="font-size:12px;color:#4f6357">${detail}</td>
+        <td class="detail">${detail}</td>
       </tr>
     `);
   }
@@ -200,25 +200,25 @@ export function renderRosterTableHtml(data) {
   return {
     nextPlan,
     html: `
-      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:11px 14px;border-radius:12px;background:#e8f5ee;border:1.5px solid #9fd4b5;margin-bottom:12px">
-        <div style="font-size:14px;color:#143d25">
-          <strong>👉 Next Available Participant ID:</strong>
-          <code style="background:#164e2e;color:#fff;padding:3px 9px;border-radius:7px;font-size:14px;margin:0 4px">${nextPlan.pid}</code>
-          <span>Order: <strong>${nextPlan.shortOrder}</strong></span>
+      <div class="next-pid">
+        <div>
+          <strong>Next participant:</strong>
+          <code>${nextPlan.pid}</code>
+          <span><strong>${nextPlan.shortOrder}</strong></span>
         </div>
-        <span style="font-size:12px;color:#2c5e41;font-weight:600">
-          ${data?.configured ? '🟢 Auto-synced from Tally' : '📋 Anchored to P02 (Even=Spoken→Written · Odd=Written→Spoken)'}
+        <span class="note">
+          ${data?.configured ? 'Synced from Tally' : 'Planned order, not synced with Tally'}
         </span>
       </div>
-      <div style="overflow-x:auto">
-        <table class="data-table" style="width:100%;border-collapse:collapse;font-size:13px">
+      <div class="table-wrap">
+        <table class="data-table">
           <thead>
             <tr>
-              <th>PID</th>
+              <th>ID</th>
               <th>Round 1</th>
               <th>Round 2</th>
               <th>Status</th>
-              <th>Recorded Rounds / Time</th>
+              <th>Recorded</th>
             </tr>
           </thead>
           <tbody>${rows.join('')}</tbody>

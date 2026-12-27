@@ -5,119 +5,71 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Houseplant Lab · Experimenter & Wizard-of-Oz Console</title>
     <link rel="stylesheet" href="/src/styles.css" />
+    <link rel="stylesheet" href="/src/console.css" />
   </head>
-  <body>
+  <body class="console">
     <div class="page-shell">
-      <header
-        style="
-          display: flex;
-          flex-wrap: wrap;
-          justify-content: space-between;
-          align-items: center;
-          gap: 12px;
-          margin-bottom: 20px;
-        "
-      >
+      <header class="page-header">
         <div>
-          <h1 style="font-size: 24px">🎛️ Houseplant Lab · Experimenter Console</h1>
-          <p style="font-size: 13px; color: var(--ink-muted); margin-top: 2px">
-            Multi-cube daily recipe control (Water / Light / Nutrients), Night Box-Clear, wrong-placement &amp; RT
-            telemetry, and CSV export.
-          </p>
+          <h1>Houseplant Lab · Experimenter Console</h1>
+          <p>Set up a round, place cubes, and record timing and errors.</p>
         </div>
-        <div style="display: flex; gap: 8px; flex-wrap: wrap">
-          <a href="/" class="btn btn-outline" style="text-decoration: none">🏠 Hub &amp; QR</a>
-          <a href="/camera" class="btn btn-outline" style="text-decoration: none">📷 Box Camera</a>
-          <a href="/survey" class="btn btn-outline" style="text-decoration: none" target="_blank">📋 Survey QRs</a>
-          <a href="/api/logs.csv" class="btn btn-primary" style="text-decoration: none">⬇️ Export All CSV</a>
+        <div class="btn-row">
+          <a href="/" class="btn btn-outline">Hub &amp; QR</a>
+          <a href="/camera" class="btn btn-outline">Box Camera</a>
+          <a href="/survey" class="btn btn-outline" target="_blank">Survey QRs</a>
+          <a href="/api/logs.csv" class="btn btn-outline">Export All CSV</a>
         </div>
       </header>
 
       <!-- Private Room Isolation & Instant Device QR Bar -->
-      <section
-        class="card"
-        style="
-          margin-bottom: 14px;
-          padding: 12px 16px;
-          display: flex;
-          flex-wrap: wrap;
-          align-items: center;
-          justify-content: space-between;
-          gap: 10px;
-          background: #f4faf6;
-          border-color: #c2e0cc;
-        "
-      >
-        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px">
-          <span style="font-size: 12.5px; font-weight: 800; color: #1b4d2e">🔑 Private Room:</span>
-          <code
-            id="active-room-code"
-            style="
-              padding: 3px 9px;
-              border-radius: 8px;
-              background: #1b4d2e;
-              color: #fff;
-              font-size: 12.5px;
-              font-weight: 700;
-            "
-            >dt2140g12</code
-          >
-          <button class="btn btn-outline room-pill" data-room="dt2140g12" style="padding: 4px 9px; font-size: 12px">
+      <section class="card room-bar">
+        <div class="room-list">
+          <strong>Private Room:</strong>
+          <code id="active-room-code">dt2140g12</code>
+          <button class="btn btn-outline btn-small room-pill" data-room="dt2140g12">
             Shared
           </button>
-          <button class="btn btn-outline room-pill" data-room="keyu" style="padding: 4px 9px; font-size: 12px">
+          <button class="btn btn-outline btn-small room-pill" data-room="keyu">
             Keyu
           </button>
-          <button class="btn btn-outline room-pill" data-room="siyi" style="padding: 4px 9px; font-size: 12px">
+          <button class="btn btn-outline btn-small room-pill" data-room="siyi">
             Siyi
           </button>
-          <button class="btn btn-outline room-pill" data-room="shri" style="padding: 4px 9px; font-size: 12px">
+          <button class="btn btn-outline btn-small room-pill" data-room="shri">
             Shri
           </button>
-          <button class="btn btn-outline room-pill" data-room="alessio" style="padding: 4px 9px; font-size: 12px">
+          <button class="btn btn-outline btn-small room-pill" data-room="alessio">
             Alessio
           </button>
-          <button id="btn-room-random" class="btn btn-outline" style="padding: 4px 9px; font-size: 12px">
-            ✨ Random
+          <button id="btn-room-random" class="btn btn-outline btn-small">
+            Random
           </button>
         </div>
-        <button id="btn-show-room-qrs" class="btn btn-primary" style="padding: 6px 12px; font-size: 12.5px">
-          📱 Show Device QRs (for this Room)
+        <button id="btn-show-room-qrs" class="btn btn-outline">
+          Show Device QRs (for this Room)
         </button>
       </section>
 
-      <div
-        id="conflict-banner"
-        style="
-          display: none;
-          margin-bottom: 14px;
-          padding: 11px 14px;
-          border-radius: 12px;
-          background: #fff5f5;
-          border: 1.5px solid #feb2b2;
-          color: #9b2c2c;
-          font-size: 13px;
-          font-weight: 600;
-        "
-      ></div>
+      <div id="conflict-banner" class="conflict" style="display: none"></div>
 
       <div class="grid-2" style="margin-bottom: 18px">
         <!-- Session Setup -->
-        <section class="card">
-          <h2 style="font-size: 16px; margin-bottom: 14px">1. Session &amp; Condition Setup</h2>
+        <section class="card admin-panel">
+          <h2 style="margin-bottom: 14px">1. Session &amp; Condition Setup</h2>
           <div class="grid-2" style="gap: 10px">
             <div class="field">
               <label for="inp-pid">Participant ID</label>
               <input id="inp-pid" type="text" value="P03" placeholder="e.g. P06" />
-              <div id="pid-auto-hint" style="font-size: 11.5px; color: #2b5c3f; line-height: 1.4">
+              <div id="pid-auto-hint" class="hint">
                 Checking completed participants…
               </div>
             </div>
             <div class="field">
               <label for="sel-cond">Prompt Condition</label>
               <select id="sel-cond">
-                <option value="spoken">🎙️ Spoken (Phone Audio Only)</option>
-                <option value="written">📝 Written (Secondary Display Only)</option>
+                <option value="spoken">Spoken (Phone Audio Only)</option>
+                <option value="written">Written (Secondary Display Only)</option>
               </select>
             </div>
           </div>
@@ -132,60 +84,34 @@
           </div>
 
           <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px">
-            <button id="btn-start" class="btn btn-primary">▶ Start Round</button>
-            <button id="btn-next" class="btn">⏭️ Next Day</button>
-            <button id="btn-replay" class="btn">↺ Replay Prompt</button>
-            <button id="btn-reset" class="btn btn-outline">↺ Reset</button>
+            <button id="btn-start" class="btn btn-primary">Start Round</button>
+            <button id="btn-next" class="btn">Next Day</button>
+            <button id="btn-replay" class="btn">Replay Prompt</button>
+            <button id="btn-reset" class="btn btn-outline">Reset</button>
           </div>
 
-          <label
-            style="
-              display: flex;
-              align-items: center;
-              gap: 8px;
-              margin-top: 12px;
-              padding: 8px 10px;
-              border-radius: 10px;
-              background: #eef8f1;
-              border: 1px solid #cce6d4;
-              font-size: 12.5px;
-              color: #1f4d30;
-              cursor: pointer;
-            "
-          >
-            <input id="chk-auto-csv" type="checkbox" checked style="width: 16px; height: 16px; accent-color: #2f855a" />
+          <label class="auto-csv">
+            <input id="chk-auto-csv" type="checkbox" checked />
             <span>
               <strong>Auto-download CSV</strong> when each round finishes (saved as
               <code>P06_spoken_YYYY-MM-DD_HH-MM.csv</code>)
             </span>
           </label>
-          <div id="auto-csv-banner" style="font-size: 12px; color: #246b40; margin-top: 6px; font-weight: 600"></div>
+          <div id="auto-csv-banner" class="auto-csv-done"></div>
         </section>
 
         <!-- Live State, Daily Recipe & 6-Cube WoZ -->
-        <section class="card">
+        <section class="card admin-panel">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px">
-            <h2 style="font-size: 16px">2. Live Day Recipe &amp; 6-Cube Simulator (WoZ)</h2>
+            <h2>2. Live Day Recipe &amp; 6-Cube Simulator (WoZ)</h2>
             <span id="live-status" class="badge badge-green">Idle</span>
           </div>
 
-          <div
-            id="live-info"
-            style="
-              background: var(--surface-muted);
-              border-radius: 12px;
-              padding: 12px 14px;
-              font-size: 13px;
-              line-height: 1.55;
-              margin-bottom: 10px;
-            "
-          >
+          <div id="live-info" class="live-info">
             Click <strong>Start Round</strong> to launch Day 1.
           </div>
 
-          <div style="font-size: 12px; font-weight: 700; color: var(--ink-muted); text-transform: uppercase">
-            Place Physical Cube onto Transparent Box (2 per resource each day):
-          </div>
+          <div class="hint">Place Physical Cube onto Transparent Box (2 per resource each day):</div>
           <div class="cube-row">
             <button id="btn-cube-water" class="cube-btn btn-water" data-cube="water">
               <span class="emoji">💧</span>
@@ -209,25 +135,22 @@
               🌙 Remove All Cubes from Box (Night Reset → Grow Overnight)
             </button>
           </div>
-          <div id="box-contents" style="font-size: 12px; color: var(--ink-muted); margin-top: 8px">
+          <div id="box-contents" class="hint" style="margin-top: 8px">
             On transparent box: (empty)
           </div>
         </section>
       </div>
 
       <!-- Live Telemetry Log Table -->
-      <section class="card" style="margin-bottom: 18px">
+      <section class="card admin-panel" style="margin-bottom: 18px">
         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px">
           <div>
-            <h2 style="font-size: 16px">3. Authoritative Telemetry Log (RT, Wrong Placements, Replays)</h2>
-            <p style="font-size: 12px; color: var(--ink-muted)">
-              Automatically logs <strong>RT First</strong>, <strong>RT Complete</strong>, <strong>Wrong Count</strong>,
-              <strong>Replays</strong>, and supports <strong>Flag Sensor</strong> to isolate camera misses.
-            </p>
+            <h2>3. Authoritative Telemetry Log (RT, Wrong Placements, Replays)</h2>
+            <p class="note">Use <strong>Flag Sensor</strong> to mark a missed cube so it can be left out of the analysis.</p>
           </div>
           <div style="display: flex; gap: 8px">
-            <button id="btn-clear-logs" class="btn btn-danger">🗑️ Clear Logs</button>
-            <a href="/api/logs.csv" class="btn btn-primary" style="text-decoration: none">⬇️ Download CSV</a>
+            <button id="btn-clear-logs" class="btn btn-danger">Clear Logs</button>
+            <a href="/api/logs.csv" class="btn btn-outline">Download CSV</a>
           </div>
         </div>
 
@@ -270,8 +193,7 @@
         position: fixed;
         inset: 0;
         z-index: 60;
-        background: rgba(12, 20, 15, 0.82);
-        backdrop-filter: blur(6px);
+        background: rgba(18, 26, 21, 0.72);
         align-items: center;
         justify-content: center;
         padding: 20px;
@@ -280,21 +202,18 @@
       <div
         style="
           background: #fff;
-          border-radius: 22px;
+          border-radius: 18px;
           padding: 22px 24px;
           max-width: 740px;
           width: 100%;
-          box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
         "
       >
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px">
           <div>
-            <h3 id="room-qr-heading" style="font-size: 19px; color: #163020">📱 Scan Device QRs</h3>
-            <p style="font-size: 12.5px; color: var(--ink-muted); margin-top: 2px">
-              All 3 devices will lock directly onto this private room (zero interference from other tabs or teammates!).
-            </p>
+            <h3 id="room-qr-heading">Scan Device QRs</h3>
+            <p class="note">Each device joins this private room only.</p>
           </div>
-          <button id="btn-close-room-qrs" class="btn btn-outline" type="button">✕ Close</button>
+          <button id="btn-close-room-qrs" class="btn btn-outline" type="button">Close</button>
         </div>
         <div id="room-qr-grid" class="qr-grid" style="margin-top: 12px"></div>
       </div>
